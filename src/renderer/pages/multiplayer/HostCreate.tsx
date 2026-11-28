@@ -7,9 +7,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Paper,
   Stack,
+  TextField,
 } from '@mui/material';
-import { ArrowLeft, Play } from 'lucide-react';
+import { ArrowLeft, Home as HomeIcon, Play } from 'lucide-react';
 
 import {
   Button,
@@ -38,6 +40,8 @@ export const HostCreate = () => {
     settings.timePerQuestionInSeconds,
   );
   const [maxPlayers, setMaxPlayers] = useState<number>(10);
+  const [roomName, setRoomName] = useState('');
+  const [showRickRoll, setShowRickRoll] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState<string>('');
@@ -60,6 +64,11 @@ export const HostCreate = () => {
   };
 
   const handleCreateRoom = () => {
+    if (roomName.trim().length > 0) {
+      setShowRickRoll(true);
+      return;
+    }
+
     if (questions.length === 0) {
       setErrorMessage('Por favor, carregue ao menos 1 pergunta.');
       return;
@@ -208,65 +217,123 @@ export const HostCreate = () => {
         </Dialog>
 
         <Menu direction="column">
-          <Stack spacing={3} sx={{ width: '100%', maxWidth: '900px' }}>
-            <Title variant="h3">Criar Sala Multiplayer (Host)</Title>
-            <Text variant="h6" color="white" textAlign="center">
-              Você será o apresentador da partida. Até {maxPlayers} jogadores
-              poderão se conectar pelo código de convite!
-            </Text>
+          {showRickRoll ? (
+            <Paper
+              elevation={4}
+              sx={{
+                p: { xs: 3, sm: 4 },
+                borderRadius: 3,
+                width: '100%',
+                maxWidth: '600px',
+                textAlign: 'center',
+              }}
+            >
+              <Stack spacing={3} alignItems="center">
+                <Box
+                  component="img"
+                  src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZzF2YnMydGRmaGw2M3l4enRhZ2JtY2R2eW94cHJ3NmtyODFoMjFlaSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/lgcUUCXgC8mEo/giphy.gif"
+                  alt="Rick Roll"
+                  sx={{
+                    width: '100%',
+                    maxWidth: '480px',
+                    borderRadius: 2,
+                    display: 'block',
+                  }}
+                />
+                <Button
+                  icon={<HomeIcon size={20} />}
+                  onClick={() => navigate('/')}
+                  inverted
+                >
+                  Voltar para a página principal
+                </Button>
+              </Stack>
+            </Paper>
+          ) : (
+            <Stack spacing={3} sx={{ width: '100%', maxWidth: '900px' }}>
+              <Title variant="h3">Criar Sala Multiplayer (Host)</Title>
+              <Text variant="h6" color="white" textAlign="center">
+                Você será o apresentador da partida. Até {maxPlayers} jogadores
+                poderão se conectar pelo código de convite!
+              </Text>
 
-            <Box display="flex" justifyContent="center">
-              <ServerStatusBadge />
-            </Box>
+              <Box display="flex" justifyContent="center">
+                <ServerStatusBadge />
+              </Box>
 
-            <QuestionSourceSelector
-              onQuestionsLoaded={handleQuestionsLoaded}
-              onError={setErrorMessage}
-              onSuccess={setSuccessMessage}
-            />
-
-            <Divider color="light" />
-
-            <TimePerQuestionSelector
-              value={timePerQuestion}
-              onChange={setTimePerQuestion}
-              disabled={isCreating}
-            />
-
-            <MaxPlayersSelector
-              value={maxPlayers}
-              onChange={setMaxPlayers}
-              disabled={isCreating}
-            />
-
-            <Box display="flex" justifyContent="center" pt={1}>
-              <Button
-                icon={
-                  isCreating ? (
-                    <CircularProgress size={22} sx={{ color: 'white' }} />
-                  ) : (
-                    <Play size={22} />
-                  )
-                }
-                onClick={handleCreateRoom}
-                disabled={isCreating}
-                inverted
+              <Paper
+                elevation={3}
+                sx={{
+                  paddingX: { xs: 2, sm: 3, md: 6 },
+                  paddingY: { xs: 2, sm: 3 },
+                  width: '100%',
+                  boxSizing: 'border-box',
+                }}
               >
-                {isCreating ? 'Criando Sala...' : 'Gerar Sala'}
-              </Button>
-            </Box>
-          </Stack>
+                <Box display="flex" flexDirection="column" gap={2}>
+                  <Subtitle>Nome (Opcional)</Subtitle>
+                  <TextField
+                    fullWidth
+                    label="Nome"
+                    placeholder="Digite um nome (opcional)"
+                    value={roomName}
+                    disabled={isCreating}
+                    onChange={(e) => setRoomName(e.target.value)}
+                  />
+                </Box>
+              </Paper>
+
+              <QuestionSourceSelector
+                onQuestionsLoaded={handleQuestionsLoaded}
+                onError={setErrorMessage}
+                onSuccess={setSuccessMessage}
+              />
+
+              <Divider color="light" />
+
+              <TimePerQuestionSelector
+                value={timePerQuestion}
+                onChange={setTimePerQuestion}
+                disabled={isCreating}
+              />
+
+              <MaxPlayersSelector
+                value={maxPlayers}
+                onChange={setMaxPlayers}
+                disabled={isCreating}
+              />
+
+              <Box display="flex" justifyContent="center" pt={1}>
+                <Button
+                  icon={
+                    isCreating ? (
+                      <CircularProgress size={22} sx={{ color: 'white' }} />
+                    ) : (
+                      <Play size={22} />
+                    )
+                  }
+                  onClick={handleCreateRoom}
+                  disabled={isCreating}
+                  inverted
+                >
+                  {isCreating ? 'Criando Sala...' : 'Gerar Sala'}
+                </Button>
+              </Box>
+            </Stack>
+          )}
         </Menu>
 
-        <Link to="/multiplayer">
-          <Button
-            fitContent
-            disabled={isCreating}
-            icon={<ArrowLeft size={18} />}
-          >
-            Voltar
-          </Button>
-        </Link>
+        {!showRickRoll && (
+          <Link to="/multiplayer">
+            <Button
+              fitContent
+              disabled={isCreating}
+              icon={<ArrowLeft size={18} />}
+            >
+              Voltar
+            </Button>
+          </Link>
+        )}
       </main>
     </>
   );
