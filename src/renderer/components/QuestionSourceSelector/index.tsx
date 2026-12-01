@@ -1,80 +1,235 @@
-import { useMemo, useState, type ChangeEvent } from 'react';
 import {
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  forwardRef,
+  type ChangeEvent,
+} from 'react';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Box,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
   Paper,
   Radio,
   Stack,
-  Tab,
-  Tabs,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { pink } from '@mui/material/colors';
-import { Upload } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  Copy,
+  Download,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 
 import { Button } from '../Button';
 import { sanitizeQuestions } from '../../utils/sanitizeQuestions';
-import { Text } from '../Text';
 import { Subtitle } from '../Subtitle';
+import { Text } from '../Text';
 import { DEFAULT_QUESTIONS } from '../../utils/defaultQuestions';
 import type { Question } from '../../types';
 
 export type EditableQuestion = {
+  id: string;
   question: string;
   options: string[];
   answer: number;
 };
 
+export interface QuestionSourceSelectorHandle {
+  validateAndFocus: () => Question[] | null;
+}
+
+interface QuestionSourceSelectorProps {
+  initialQuestions?: Question[];
+  onError: (message: string) => void;
+  onSuccess: (message: string) => void;
+  disabled?: boolean;
+}
+
+const MAX_QUESTIONS = 100;
 const MAX_OPTIONS_PER_QUESTION = 6;
+const MAX_QUESTION_LENGTH = 500;
+const MAX_OPTION_LENGTH = 200;
+const OPTION_COUNTER_THRESHOLD = 150;
+
+let idCounter = 0;
+const nextId = () => `q-${Date.now()}-${++idCounter}`;
+
+const toEditable = (questions: Question[]): EditableQuestion[] =>
+  questions.map((q) => ({
+    id: nextId(),
+    question: q.question,
+    options: [...q.options],
+    answer: q.answer,
+  }));
+
+const toPlainQuestions = (editable: EditableQuestion[]): Question[] =>
+  editable.map(({ question, options, answer }) => ({
+    question,
+    options,
+    answer,
+  }));
 
 const createEmptyQuestion = (): EditableQuestion => ({
+  id: nextId(),
   question: '',
   options: ['', ''],
   answer: 0,
 });
 
-interface QuestionSourceSelectorProps {
-  onQuestionsLoaded: (
-    questions: Question[],
-    source: 'default' | 'custom' | 'form',
-  ) => void;
-  onError: (message: string) => void;
-  onSuccess: (message: string) => void;
+interface QuestionValidation {
+  questionError?: string;
+  questionTooLong: boolean;
+  optionErrors: Record<number, string>;
+  optionTooLong: Record<number, boolean>;
+  hasError: boolean;
 }
 
-export const QuestionSourceSelector = ({
-  onQuestionsLoaded,
-  onError,
-  onSuccess,
-}: QuestionSourceSelectorProps) => {
-  const [tabIndex, setTabIndex] = useState(0);
+const validateQuestion = (q: EditableQuestion): QuestionValidation => {
+  const optionErrors: Record<number, string> = {};
+  const optionTooLong: Record<number, boolean> = {};
+  let questionError: string | undefined;
+  let questionTooLong = false;
 
-  const [editorQuestions, setEditorQuestions] = useState<EditableQuestion[]>([
-    createEmptyQuestion(),
-  ]);
+  const trimmedQ = q.question.trim();
+  if (trimmedQ.length === 0) {
+    questionError = 'A pergunta não pode estar vazia.';
+  } else if (trimmedQ.length > MAX_QUESTION_LENGTH) {
+    questionTooLong = true;
+    questionError = `Máximo de ${MAX_QUESTION_LENGTH} caracteres (${trimmedQ.length}/${MAX_QUESTION_LENGTH}).`;
+  }
 
-  const canExportFormQuestions = useMemo(() => {
-    try {
-      sanitizeQuestions(editorQuestions);
-      return true;
-    } catch {
-      return false;
+  q.options.forEach((opt, idx) => {
+    const trimmedOpt = opt.trim();
+    if (trimmedOpt.length === 0) {
+      optionErrors[idx] = 'A opção não pode estar vazia.';
+    } else if (trimmedOpt.length > MAX_OPTION_LENGTH) {
+      optionTooLong[idx] = true;
+      optionErrors[idx] =
+        `Máximo de ${MAX_OPTION_LENGTH} caracteres (${trimmedOpt.length}/${MAX_OPTION_LENGTH}).`;
     }
-  }, [editorQuestions]);
+  });
 
-  const handleTabChange = (_: React.SyntheticEvent, newValue: number) => {
-    setTabIndex(newValue);
+  const hasError =
+    Boolean(questionError) || Object.keys(optionErrors).length > 0;
+
+  return {
+    questionError,
+    questionTooLong,
+    optionErrors,
+    optionTooLong,
+    hasError,
+  };
+};
+
+export const QuestionSourceSelector = forwardRef<
+  QuestionSourceSelectorHandle,
+  QuestionSourceSelectorProps
+>(({ initialQuestions, onError, onSuccess, disabled = false }, ref) => {
+  const [editorQuestions, setEditorQuestions] = useState<EditableQuestion[]>(
+    () =>
+      toEditable(
+        initialQuestions && initialQuestions.length > 0
+          ? initialQuestions
+          : DEFAULT_QUESTIONS,
+      ),
+  );
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [showValidation, setShowValidation] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+
+  const [pendingImport, setPendingImport] = useState<Question[] | null>(null);
+  const [confirmResetDefault, setConfirmResetDefault] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const validations = useMemo(
+    () => editorQuestions.map(validateQuestion),
+    [editorQuestions],
+  );
+
+  const errorCount = useMemo(
+    () => validations.filter((v) => v.hasError).length,
+    [validations],
+  );
+
+  const updateList = (
+    updater: (prev: EditableQuestion[]) => EditableQuestion[],
+    markDirty = true,
+  ) => {
+    setEditorQuestions((prev) => updater(prev));
+    if (markDirty) setIsDirty(true);
   };
 
-  const handleLoadDefault = () => {
-    onQuestionsLoaded(DEFAULT_QUESTIONS, 'default');
-    onSuccess('Perguntas padrão carregadas com sucesso!');
+  useImperativeHandle(ref, () => ({
+    validateAndFocus: () => {
+      setShowValidation(true);
+      const firstInvalidIndex = validations.findIndex((v) => v.hasError);
+      if (firstInvalidIndex !== -1) {
+        const targetId = editorQuestions[firstInvalidIndex].id;
+        setExpandedIds((prev) => ({ ...prev, [targetId]: true }));
+        setTimeout(() => {
+          cardRefs.current[targetId]?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+        }, 60);
+        return null;
+      }
+
+      try {
+        return sanitizeQuestions(toPlainQuestions(editorQuestions));
+      } catch (err) {
+        onError(err instanceof Error ? err.message : 'Perguntas inválidas.');
+        return null;
+      }
+    },
+  }));
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleLoadDefaultClick = () => {
+    if (isDirty) {
+      setConfirmResetDefault(true);
+      return;
+    }
+    applyDefaultQuestions();
+  };
+
+  const applyDefaultQuestions = () => {
+    setEditorQuestions(toEditable(DEFAULT_QUESTIONS));
+    setExpandedIds({});
+    setShowValidation(false);
+    setIsDirty(false);
+    setConfirmResetDefault(false);
+    onSuccess(
+      `Perguntas padrão carregadas (${DEFAULT_QUESTIONS.length} perguntas).`,
+    );
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-
     if (!file) return;
 
     try {
@@ -82,336 +237,717 @@ export const QuestionSourceSelector = ({
       const parsed = JSON.parse(raw) as unknown;
       const loaded = sanitizeQuestions(parsed);
 
-      onQuestionsLoaded(loaded, 'custom');
-      onSuccess('Perguntas do arquivo JSON carregadas com sucesso!');
+      if (!isDirty) {
+        setEditorQuestions(toEditable(loaded));
+        setExpandedIds({});
+        setShowValidation(false);
+        setIsDirty(true);
+        onSuccess(`${loaded.length} pergunta(s) importada(s) do JSON.`);
+      } else {
+        setPendingImport(loaded);
+      }
     } catch (error) {
       onError(
         error instanceof Error
           ? error.message
-          : 'Não foi possível ler o arquivo.',
+          : 'Não foi possível ler o arquivo JSON.',
       );
     }
   };
 
-  const handleApplyFormQuestions = () => {
-    try {
-      const loaded = sanitizeQuestions(editorQuestions);
-      onQuestionsLoaded(loaded, 'form');
-      onSuccess('Perguntas do formulário carregadas com sucesso!');
-    } catch (error) {
-      onError(error instanceof Error ? error.message : 'Formulário inválido.');
+  const handleImportReplace = () => {
+    if (!pendingImport) return;
+    setEditorQuestions(toEditable(pendingImport));
+    setExpandedIds({});
+    setShowValidation(false);
+    setIsDirty(true);
+    onSuccess(
+      `${pendingImport.length} pergunta(s) substituíram a lista atual.`,
+    );
+    setPendingImport(null);
+  };
+
+  const handleImportMerge = () => {
+    if (!pendingImport) return;
+    const remaining = MAX_QUESTIONS - editorQuestions.length;
+    if (remaining <= 0) {
+      onError(
+        `Limite máximo de ${MAX_QUESTIONS} perguntas atingido. Remova algumas antes de adicionar.`,
+      );
+      setPendingImport(null);
+      return;
     }
+    const toAdd = pendingImport.slice(0, remaining);
+    setEditorQuestions((prev) => [...prev, ...toEditable(toAdd)]);
+    setIsDirty(true);
+    if (toAdd.length < pendingImport.length) {
+      onSuccess(
+        `${toAdd.length} de ${pendingImport.length} pergunta(s) adicionadas (limite de ${MAX_QUESTIONS} atingido).`,
+      );
+    } else {
+      onSuccess(`${toAdd.length} pergunta(s) adicionada(s) ao final.`);
+    }
+    setPendingImport(null);
   };
 
   const downloadFormAsJson = () => {
+    setShowValidation(true);
+    const firstInvalidIndex = validations.findIndex((v) => v.hasError);
+    if (firstInvalidIndex !== -1) {
+      const targetId = editorQuestions[firstInvalidIndex].id;
+      setExpandedIds((prev) => ({ ...prev, [targetId]: true }));
+      setTimeout(() => {
+        cardRefs.current[targetId]?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 60);
+      onError('Corrija as perguntas destacadas antes de exportar o JSON.');
+      return;
+    }
+
     try {
-      const loaded = sanitizeQuestions(editorQuestions);
+      const loaded = sanitizeQuestions(toPlainQuestions(editorQuestions));
       const json = JSON.stringify(loaded, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-
       link.href = url;
       link.download = 'questions.json';
       link.click();
-
       URL.revokeObjectURL(url);
+      onSuccess('Arquivo questions.json exportado com sucesso!');
     } catch (error) {
-      console.error('Falha ao exportar JSON', error);
+      onError(
+        error instanceof Error ? error.message : 'Falha ao exportar JSON.',
+      );
     }
   };
 
-  const updateQuestionText = (questionIndex: number, value: string) => {
-    setEditorQuestions((prev) =>
-      prev.map((item, index) =>
-        index === questionIndex ? { ...item, question: value } : item,
+  const updateQuestionText = (id: string, value: string) => {
+    updateList((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, question: value } : item,
       ),
     );
   };
 
-  const updateOptionText = (
-    questionIndex: number,
-    optionIndex: number,
-    value: string,
-  ) => {
-    setEditorQuestions((prev) =>
-      prev.map((item, index) => {
-        if (index !== questionIndex) return item;
-        return {
-          ...item,
-          options: item.options.map((option, idx) =>
-            idx === optionIndex ? value : option,
-          ),
-        };
-      }),
-    );
-  };
-
-  const setCorrectAnswer = (questionIndex: number, answerIndex: number) => {
-    setEditorQuestions((prev) =>
-      prev.map((item, index) =>
-        index === questionIndex ? { ...item, answer: answerIndex } : item,
-      ),
-    );
-  };
-
-  const addOption = (questionIndex: number) => {
-    setEditorQuestions((prev) =>
-      prev.map((item, index) =>
-        index === questionIndex
-          ? item.options.length >= MAX_OPTIONS_PER_QUESTION
-            ? item
-            : { ...item, options: [...item.options, ''] }
+  const updateOptionText = (id: string, optionIndex: number, value: string) => {
+    updateList((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              options: item.options.map((opt, idx) =>
+                idx === optionIndex ? value : opt,
+              ),
+            }
           : item,
       ),
     );
   };
 
-  const removeOption = (questionIndex: number, optionIndex: number) => {
-    setEditorQuestions((prev) =>
-      prev.map((item, index) => {
-        if (index !== questionIndex || item.options.length <= 2) return item;
+  const setCorrectAnswer = (id: string, answerIndex: number) => {
+    updateList((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, answer: answerIndex } : item,
+      ),
+    );
+  };
+
+  const addOption = (id: string) => {
+    updateList((prev) =>
+      prev.map((item) =>
+        item.id === id && item.options.length < MAX_OPTIONS_PER_QUESTION
+          ? { ...item, options: [...item.options, ''] }
+          : item,
+      ),
+    );
+  };
+
+  const removeOption = (id: string, optionIndex: number) => {
+    updateList((prev) =>
+      prev.map((item) => {
+        if (item.id !== id || item.options.length <= 2) return item;
         const nextOptions = item.options.filter(
           (_, idx) => idx !== optionIndex,
         );
-        const nextAnswer =
-          item.answer >= nextOptions.length
-            ? nextOptions.length - 1
-            : item.answer === optionIndex
-              ? 0
-              : item.answer;
-
-        return {
-          ...item,
-          options: nextOptions,
-          answer: nextAnswer,
-        };
+        let nextAnswer = item.answer;
+        if (optionIndex < item.answer) {
+          nextAnswer = item.answer - 1;
+        } else if (optionIndex === item.answer) {
+          nextAnswer = 0;
+        } else if (nextAnswer >= nextOptions.length) {
+          nextAnswer = nextOptions.length - 1;
+        }
+        return { ...item, options: nextOptions, answer: nextAnswer };
       }),
     );
   };
 
   const addQuestion = () => {
-    setEditorQuestions((prev) => [...prev, createEmptyQuestion()]);
+    if (editorQuestions.length >= MAX_QUESTIONS) return;
+    const newQ = createEmptyQuestion();
+    updateList((prev) => [...prev, newQ]);
+    setExpandedIds((prev) => ({ ...prev, [newQ.id]: true }));
+    setTimeout(() => {
+      cardRefs.current[newQ.id]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 60);
   };
 
-  const removeQuestion = (questionIndex: number) => {
-    setEditorQuestions((prev) => {
-      if (prev.length <= 1) return prev;
-      return prev.filter((_, index) => index !== questionIndex);
+  const duplicateQuestion = (index: number) => {
+    if (editorQuestions.length >= MAX_QUESTIONS) return;
+    const source = editorQuestions[index];
+    const copy: EditableQuestion = {
+      id: nextId(),
+      question: source.question,
+      options: [...source.options],
+      answer: source.answer,
+    };
+    updateList((prev) => [
+      ...prev.slice(0, index + 1),
+      copy,
+      ...prev.slice(index + 1),
+    ]);
+    setExpandedIds((prev) => ({ ...prev, [copy.id]: true }));
+    setTimeout(() => {
+      cardRefs.current[copy.id]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+    }, 60);
+  };
+
+  const moveQuestion = (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= editorQuestions.length) return;
+    updateList((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(targetIndex, 0, moved);
+      return next;
+    });
+  };
+
+  const removeQuestion = (id: string) => {
+    if (editorQuestions.length <= 1) return;
+    updateList((prev) => prev.filter((q) => q.id !== id));
+    setExpandedIds((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
     });
   };
 
   return (
     <Paper
       elevation={3}
-      sx={{ width: '100%', bgcolor: 'rgba(255, 255, 255, 0.95)' }}
+      sx={{
+        width: '100%',
+        paddingX: { xs: 2, sm: 3, md: 6 },
+        paddingY: { xs: 2, sm: 3 },
+        boxSizing: 'border-box',
+      }}
     >
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs
-          value={tabIndex}
-          onChange={handleTabChange}
-          variant="fullWidth"
+      <Stack spacing={2.5}>
+        <Box display="flex" flexDirection="column" gap={1.5} textAlign="center">
+          <Subtitle>Perguntas da Partida</Subtitle>
+
+          <Box display="flex" flexDirection="column" gap="10px">
+            <Text variant="h5" color="text.secondary">
+              Clique em uma pergunta para editar, adicione novas ou importe um
+              arquivo JSON.
+            </Text>
+            <Stack
+              direction="row"
+              spacing={1.5}
+              alignItems="center"
+              justifyContent="center"
+              flexWrap="wrap"
+              useFlexGap
+            >
+              <Text variant="h5" fontWeight="bold" color="#b80047">
+                Total atual: {editorQuestions.length} de {MAX_QUESTIONS}{' '}
+                {editorQuestions.length === 1 ? 'pergunta' : 'perguntas'}.
+              </Text>
+              {showValidation && errorCount > 0 && (
+                <Chip
+                  size="small"
+                  color="error"
+                  icon={<AlertCircle size={14} />}
+                  label={`${errorCount} com pendência(s)`}
+                />
+              )}
+            </Stack>
+          </Box>
+        </Box>
+
+        <Stack
+          direction="row"
+          spacing={1.5}
+          flexWrap="wrap"
+          useFlexGap
+          justifyContent="center"
+        >
+          <Button
+            size="small"
+            fitContent
+            disabled={disabled}
+            icon={<RotateCcw size={16} />}
+            onClick={handleLoadDefaultClick}
+          >
+            Carregar Padrão
+          </Button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            style={{ display: 'none' }}
+            onChange={handleFileChange}
+          />
+          <Button
+            size="small"
+            fitContent
+            disabled={disabled}
+            icon={<Upload size={16} />}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Importar JSON
+          </Button>
+
+          <Button
+            size="small"
+            fitContent
+            disabled={disabled}
+            icon={<Download size={16} />}
+            onClick={downloadFormAsJson}
+          >
+            Exportar JSON
+          </Button>
+        </Stack>
+
+        <Stack
+          spacing={1.5}
           sx={{
-            '& .MuiTab-root': { fontWeight: 'bold' },
-            '& .MuiTab-root.Mui-selected': { color: '#b80047 !important' },
-            '& .MuiTabs-indicator': { backgroundColor: '#b80047' },
+            maxHeight: { xs: '55vh', md: '60vh' },
+            overflowY: 'auto',
+            pr: 0.5,
+            textAlign: 'left',
           }}
         >
-          <Tab label="Perguntas Padrão" />
-          <Tab label="Carregar JSON" />
-          <Tab label="Criar Manualmente" />
-        </Tabs>
-      </Box>
+          {editorQuestions.map((question, questionIndex) => {
+            const validation = validations[questionIndex];
+            const isExpanded = Boolean(expandedIds[question.id]);
+            const hasVisibleError =
+              (showValidation && validation.hasError) ||
+              validation.questionTooLong ||
+              Object.keys(validation.optionTooLong).length > 0;
 
-      <Box sx={{ p: { xs: 2, sm: 3 } }}>
-        {tabIndex === 0 && (
-          <Stack spacing={2} alignItems="center">
-            <Subtitle>Usar Perguntas Padrão</Subtitle>
-            <Text variant="h5" color="text.secondary" textAlign="center">
-              Você jogará com {DEFAULT_QUESTIONS.length} perguntas que já vêm
-              embutidas no jogo. Ideal para testes rápidos.
-            </Text>
-            <Button fitContent onClick={handleLoadDefault}>
-              {`Carregar Perguntas Padrão (${DEFAULT_QUESTIONS.length})`}
-            </Button>
-          </Stack>
-        )}
-
-        {tabIndex === 1 && (
-          <Stack spacing={2} alignItems="center">
-            <Subtitle>Carregar Arquivo JSON</Subtitle>
-            <Text variant="h5" color="text.secondary" textAlign="center">
-              Selecione um arquivo JSON contendo suas perguntas.
-            </Text>
-            <Text
-              variant="body2"
-              color="#b80047"
-              fontWeight="bold"
-              textAlign="center"
-            >
-              Formato esperado: <br />
-              <code>
-                [{`{ question: string, options: string[], answer: number }`}]
-              </code>
-              <br />* answer: posição da resposta correta (começando em 0)
-            </Text>
-            <Box mt={2}>
-              <input
-                type="file"
-                id="source-selector-json-upload"
-                accept="application/json,.json"
-                style={{ display: 'none' }}
-                onChange={handleFileChange}
-              />
-              <label htmlFor="source-selector-json-upload">
-                <Button
-                  fitContent
-                  icon={<Upload size={18} />}
-                  onClick={() => {
-                    document
-                      .getElementById('source-selector-json-upload')
-                      ?.click();
+            return (
+              <Accordion
+                key={question.id}
+                ref={(el) => {
+                  if (el) {
+                    cardRefs.current[question.id] = el;
+                  } else {
+                    delete cardRefs.current[question.id];
+                  }
+                }}
+                expanded={isExpanded}
+                onChange={() => toggleExpand(question.id)}
+                variant="outlined"
+                disableGutters
+                sx={{
+                  borderRadius: 2,
+                  overflow: 'hidden',
+                  flexShrink: 0,
+                  borderColor: hasVisibleError
+                    ? 'error.main'
+                    : isExpanded
+                      ? 'rgba(184, 0, 71, 0.45)'
+                      : 'rgba(184, 0, 71, 0.16)',
+                  transition: 'border-color 0.2s ease',
+                  '&:hover': {
+                    borderColor: hasVisibleError
+                      ? 'error.main'
+                      : 'rgba(184, 0, 71, 0.45)',
+                  },
+                  '&:before': { display: 'none' },
+                }}
+              >
+                <AccordionSummary
+                  expandIcon={<ChevronDown size={20} color="#b80047" />}
+                  sx={{
+                    px: { xs: 1.5, sm: 2 },
+                    bgcolor: hasVisibleError
+                      ? 'rgba(211, 47, 47, 0.04)'
+                      : isExpanded
+                        ? 'rgba(184, 0, 71, 0.04)'
+                        : 'rgba(184, 0, 71, 0.015)',
+                    '& .MuiAccordionSummary-content': {
+                      minWidth: 0,
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1,
+                      mr: 1,
+                      overflow: 'hidden',
+                    },
                   }}
                 >
-                  Selecionar Arquivo JSON
-                </Button>
-              </label>
-            </Box>
-          </Stack>
-        )}
-
-        {tabIndex === 2 && (
-          <Stack spacing={2}>
-            <Subtitle textAlign="center">Criar Manualmente</Subtitle>
-            <Text variant="h5" color="text.secondary" textAlign="center">
-              Cadastre as perguntas abaixo. Você pode usá-las diretamente no
-              jogo ou baixá-las como JSON.
-            </Text>
-
-            {editorQuestions.map((question, questionIndex) => (
-              <Paper
-                key={`form-question-${questionIndex}`}
-                variant="outlined"
-                sx={{ p: 2, borderColor: 'rgba(0,0,0,0.1)' }}
-              >
-                <Stack spacing={2}>
                   <Stack
                     direction="row"
-                    justifyContent="space-between"
+                    spacing={1.25}
                     alignItems="center"
+                    sx={{ minWidth: 0, flex: 1 }}
                   >
-                    <Typography variant="h6">
-                      Pergunta {questionIndex + 1}
-                    </Typography>
-                    <Button
+                    <Chip
                       size="small"
-                      fitContent
-                      onClick={() => removeQuestion(questionIndex)}
+                      label={`#${questionIndex + 1}`}
+                      sx={{
+                        flexShrink: 0,
+                        fontWeight: 'bold',
+                        bgcolor: hasVisibleError ? 'error.main' : pink[500],
+                        color: 'white',
+                      }}
+                    />
+                    <Typography
+                      noWrap
+                      variant="body1"
+                      fontWeight={500}
+                      color={
+                        question.question.trim()
+                          ? 'text.primary'
+                          : 'text.secondary'
+                      }
                     >
-                      Remover
-                    </Button>
+                      {question.question.trim() || 'Pergunta sem título'}
+                    </Typography>
                   </Stack>
 
-                  <TextField
-                    fullWidth
-                    label="Texto da pergunta"
-                    value={question.question}
-                    onChange={(event) =>
-                      updateQuestionText(questionIndex, event.target.value)
-                    }
-                  />
+                  <Stack
+                    direction="row"
+                    spacing={0.5}
+                    alignItems="center"
+                    sx={{ flexShrink: 0 }}
+                  >
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={`${question.options.length} opções`}
+                      sx={{
+                        display: { xs: 'none', sm: 'inline-flex' },
+                        borderColor: 'rgba(184, 0, 71, 0.35)',
+                        color: '#b80047',
+                      }}
+                    />
+                    {hasVisibleError && (
+                      <Chip size="small" color="error" label="Pendência" />
+                    )}
+                  </Stack>
+                </AccordionSummary>
 
-                  {question.options.map((option, optionIndex) => (
+                <AccordionDetails sx={{ pt: 2, px: { xs: 1.5, sm: 2 } }}>
+                  <Stack spacing={2}>
                     <Stack
-                      key={`question-${questionIndex}-option-${optionIndex}`}
-                      direction={{ xs: 'column', sm: 'row' }}
-                      spacing={1}
-                      alignItems={{ xs: 'flex-start', sm: 'center' }}
+                      direction="row"
+                      justifyContent="flex-end"
+                      spacing={0.5}
                     >
-                      <TextField
-                        fullWidth
-                        label={`Opção ${optionIndex + 1}`}
-                        value={option}
-                        onChange={(event) =>
-                          updateOptionText(
-                            questionIndex,
-                            optionIndex,
-                            event.target.value,
-                          )
-                        }
-                      />
-                      <Radio
-                        sx={{
-                          color: pink[500],
-                          '&.Mui-checked': {
-                            color: pink[500],
-                          },
-                        }}
-                        checked={question.answer === optionIndex}
-                        onChange={() =>
-                          setCorrectAnswer(questionIndex, optionIndex)
-                        }
-                        slotProps={{
-                          input: {
-                            'aria-label': `Opção correta ${optionIndex + 1}`,
-                          },
-                        }}
-                      />
+                      <Tooltip title="Mover para cima">
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={disabled || questionIndex === 0}
+                            onClick={() => moveQuestion(questionIndex, -1)}
+                            aria-label="Mover pergunta para cima"
+                          >
+                            <ArrowUp size={18} />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title="Mover para baixo">
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={
+                              disabled ||
+                              questionIndex === editorQuestions.length - 1
+                            }
+                            onClick={() => moveQuestion(questionIndex, 1)}
+                            aria-label="Mover pergunta para baixo"
+                          >
+                            <ArrowDown size={18} />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title="Duplicar pergunta">
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={
+                              disabled ||
+                              editorQuestions.length >= MAX_QUESTIONS
+                            }
+                            onClick={() => duplicateQuestion(questionIndex)}
+                            aria-label="Duplicar pergunta"
+                          >
+                            <Copy size={18} />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title="Remover pergunta">
+                        <span>
+                          <IconButton
+                            size="small"
+                            color="error"
+                            disabled={disabled || editorQuestions.length <= 1}
+                            onClick={() => removeQuestion(question.id)}
+                            aria-label="Remover pergunta"
+                          >
+                            <Trash2 size={18} />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                    </Stack>
+
+                    <TextField
+                      fullWidth
+                      disabled={disabled}
+                      label="Texto da pergunta"
+                      value={question.question}
+                      error={Boolean(
+                        (showValidation && validation.questionError) ||
+                        validation.questionTooLong,
+                      )}
+                      helperText={
+                        (showValidation || validation.questionTooLong) &&
+                        validation.questionError
+                          ? validation.questionError
+                          : `${question.question.trim().length}/${MAX_QUESTION_LENGTH}`
+                      }
+                      onChange={(e) =>
+                        updateQuestionText(question.id, e.target.value)
+                      }
+                    />
+
+                    <Stack spacing={1.25}>
+                      {question.options.map((option, optionIndex) => {
+                        const isCorrect = question.answer === optionIndex;
+                        const optTooLong = Boolean(
+                          validation.optionTooLong[optionIndex],
+                        );
+                        const optError =
+                          (showValidation || optTooLong) &&
+                          validation.optionErrors[optionIndex];
+                        const optLength = option.trim().length;
+
+                        return (
+                          <Stack
+                            key={`${question.id}-opt-${optionIndex}`}
+                            direction="row"
+                            spacing={{ xs: 0.5, sm: 1 }}
+                            alignItems="flex-start"
+                          >
+                            <Tooltip title="Marcar como resposta correta">
+                              <Radio
+                                disabled={disabled}
+                                sx={{
+                                  mt: 0.5,
+                                  p: { xs: 0.5, sm: 1 },
+                                  color: pink[500],
+                                  '&.Mui-checked': { color: pink[500] },
+                                }}
+                                checked={isCorrect}
+                                onChange={() =>
+                                  setCorrectAnswer(question.id, optionIndex)
+                                }
+                                slotProps={{
+                                  input: {
+                                    'aria-label': `Marcar opção ${optionIndex + 1} como correta`,
+                                  },
+                                }}
+                              />
+                            </Tooltip>
+
+                            <TextField
+                              fullWidth
+                              size="small"
+                              disabled={disabled}
+                              label={
+                                isCorrect
+                                  ? `Opção ${optionIndex + 1} (Correta)`
+                                  : `Opção ${optionIndex + 1}`
+                              }
+                              value={option}
+                              error={Boolean(optError)}
+                              helperText={
+                                optError ||
+                                (optLength >= OPTION_COUNTER_THRESHOLD
+                                  ? `${optLength}/${MAX_OPTION_LENGTH}`
+                                  : undefined)
+                              }
+                              sx={
+                                isCorrect
+                                  ? {
+                                      '& .MuiOutlinedInput-root': {
+                                        bgcolor: 'rgba(233, 30, 99, 0.04)',
+                                      },
+                                    }
+                                  : undefined
+                              }
+                              onChange={(e) =>
+                                updateOptionText(
+                                  question.id,
+                                  optionIndex,
+                                  e.target.value,
+                                )
+                              }
+                            />
+
+                            <Tooltip title="Remover opção">
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  sx={{ mt: 0.5 }}
+                                  disabled={
+                                    disabled || question.options.length <= 2
+                                  }
+                                  onClick={() =>
+                                    removeOption(question.id, optionIndex)
+                                  }
+                                  aria-label={`Remover opção ${optionIndex + 1}`}
+                                >
+                                  <Trash2 size={18} />
+                                </IconButton>
+                              </span>
+                            </Tooltip>
+                          </Stack>
+                        );
+                      })}
+                    </Stack>
+
+                    <Box>
                       <Button
                         size="small"
                         fitContent
-                        onClick={() => removeOption(questionIndex, optionIndex)}
+                        disabled={
+                          disabled ||
+                          question.options.length >= MAX_OPTIONS_PER_QUESTION
+                        }
+                        icon={<Plus size={16} />}
+                        onClick={() => addOption(question.id)}
                       >
-                        Remover
+                        Adicionar opção
                       </Button>
-                    </Stack>
-                  ))}
+                    </Box>
+                  </Stack>
+                </AccordionDetails>
+              </Accordion>
+            );
+          })}
+        </Stack>
 
-                  <Button
-                    size="small"
-                    fitContent
-                    disabled={
-                      question.options.length >= MAX_OPTIONS_PER_QUESTION
-                    }
-                    onClick={() => addOption(questionIndex)}
-                  >
-                    Adicionar opção
-                  </Button>
-                </Stack>
-              </Paper>
-            ))}
+        <Box display="flex" justifyContent="center">
+          <Button
+            fitContent
+            size="small"
+            disabled={disabled || editorQuestions.length >= MAX_QUESTIONS}
+            icon={<Plus size={18} />}
+            onClick={addQuestion}
+          >
+            Adicionar pergunta
+          </Button>
+        </Box>
+      </Stack>
 
-            <Stack
-              direction="row"
-              spacing={2}
-              flexWrap="wrap"
-              useFlexGap
-              justifyContent="center"
-              mt={2}
-            >
-              <Button fitContent size="small" onClick={addQuestion}>
-                Adicionar pergunta
-              </Button>
-              <Button
-                fitContent
-                size="small"
-                onClick={downloadFormAsJson}
-                disabled={!canExportFormQuestions}
-              >
-                Baixar JSON
-              </Button>
-              <Button
-                fitContent
-                size="small"
-                onClick={handleApplyFormQuestions}
-                disabled={!canExportFormQuestions}
-              >
-                Usar estas perguntas
-              </Button>
-            </Stack>
-          </Stack>
-        )}
-      </Box>
+      <Dialog
+        open={Boolean(pendingImport)}
+        onClose={() => setPendingImport(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Text fontWeight="bold" variant="h6">
+            Importar perguntas do JSON
+          </Text>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Text>
+            Você já fez alterações na lista atual. Deseja substituir todas as
+            perguntas pelas {pendingImport?.length ?? 0} do arquivo ou
+            adicioná-las ao final?
+          </Text>
+        </DialogContent>
+        <DialogActions
+          sx={{
+            flexWrap: 'wrap',
+            gap: 1,
+            px: 3,
+            py: 2,
+            '& > :not(style) ~ :not(style)': { ml: 0 },
+          }}
+        >
+          <Button
+            size="small"
+            fitContent
+            onClick={() => setPendingImport(null)}
+          >
+            Cancelar
+          </Button>
+          <Button size="small" fitContent onClick={handleImportMerge}>
+            Adicionar ao final
+          </Button>
+          <Button size="small" fitContent onClick={handleImportReplace}>
+            Substituir tudo
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={confirmResetDefault}
+        onClose={() => setConfirmResetDefault(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Text fontWeight="bold" variant="h6">
+            Recarregar Perguntas Padrão
+          </Text>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Text>
+            Suas alterações atuais serão substituídas pelas{' '}
+            {DEFAULT_QUESTIONS.length} perguntas padrão. Deseja continuar?
+          </Text>
+        </DialogContent>
+        <DialogActions
+          sx={{
+            flexWrap: 'wrap',
+            gap: 1,
+            px: 3,
+            py: 2,
+            '& > :not(style) ~ :not(style)': { ml: 0 },
+          }}
+        >
+          <Button
+            size="small"
+            fitContent
+            onClick={() => setConfirmResetDefault(false)}
+          >
+            Cancelar
+          </Button>
+          <Button size="small" fitContent onClick={applyDefaultQuestions}>
+            Confirmar
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Paper>
   );
-};
+});
+
+QuestionSourceSelector.displayName = 'QuestionSourceSelector';

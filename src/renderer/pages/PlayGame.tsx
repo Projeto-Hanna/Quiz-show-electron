@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Alert,
+  Box,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Snackbar,
   Stack,
 } from '@mui/material';
+import { Play } from 'lucide-react';
 
 import {
   Button,
+  Divider,
   GameInstance,
   Menu,
   Title,
@@ -17,32 +22,35 @@ import {
   QuestionSourceSelector,
   TimePerQuestionSelector,
 } from '../components';
+import type { QuestionSourceSelectorHandle } from '../components/QuestionSourceSelector';
 import { useSettings } from '../context/useSettings';
 import type { Question } from '../types';
 
 export const PlayGame = () => {
   const { settings } = useSettings();
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [activeQuestions, setActiveQuestions] = useState<Question[] | null>(
+    null,
+  );
   const [timePerQuestion, setTimePerQuestion] = useState<number>(
     settings.timePerQuestionInSeconds,
   );
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [successMessage, setSuccessMessage] = useState<string>('');
 
-  const hasQuestionsLoaded = questions.length > 0;
+  const selectorRef = useRef<QuestionSourceSelectorHandle | null>(null);
 
-  const handleQuestionsLoaded = (loadedQuestions: Question[]) => {
-    setQuestions(loadedQuestions);
-    setSuccessMessage('Perguntas carregadas com sucesso!');
-    setErrorMessage('');
+  const handleStartGame = () => {
+    const validated = selectorRef.current?.validateAndFocus();
+    if (!validated) return;
+    setActiveQuestions(validated);
   };
 
-  if (hasQuestionsLoaded) {
+  if (activeQuestions) {
     return (
       <>
         <main>
           <GameInstance
-            questions={questions}
+            questions={activeQuestions}
             timePerQuestionInSeconds={timePerQuestion}
           />
           <Link to="/">
@@ -78,51 +86,48 @@ export const PlayGame = () => {
           </DialogActions>
         </Dialog>
 
-        <Dialog
+        <Snackbar
           open={Boolean(successMessage)}
+          autoHideDuration={4000}
           onClose={() => setSuccessMessage('')}
-          aria-labelledby="playgame-success-dialog-title"
-          maxWidth="sm"
-          fullWidth
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         >
-          <DialogTitle id="playgame-success-dialog-title">
-            <Text
-              fontWeight="bold"
-              textTransform="uppercase"
-              variant="h5"
-              color="#4caf50"
-            >
-              Sucesso
-            </Text>
-          </DialogTitle>
-          <DialogContent dividers>
-            <Text>{successMessage}</Text>
-          </DialogContent>
-          <DialogActions>
-            <Button
-              size="small"
-              fitContent
-              onClick={() => setSuccessMessage('')}
-            >
-              Fechar
-            </Button>
-          </DialogActions>
-        </Dialog>
+          <Alert
+            onClose={() => setSuccessMessage('')}
+            severity="success"
+            variant="filled"
+            sx={{ width: '100%' }}
+          >
+            {successMessage}
+          </Alert>
+        </Snackbar>
 
-        <Menu direction="column">
-          <Stack spacing={3} sx={{ width: 'min(1000px, 90vw)' }}>
+        <Menu direction="column" sx={{ width: '100%', maxWidth: '960px' }}>
+          <Stack spacing={3} sx={{ width: '100%' }}>
             <Title variant="h3">Criar Partida</Title>
 
             <QuestionSourceSelector
-              onQuestionsLoaded={handleQuestionsLoaded}
+              ref={selectorRef}
               onError={setErrorMessage}
               onSuccess={setSuccessMessage}
             />
+
+            <Divider color="light" />
 
             <TimePerQuestionSelector
               value={timePerQuestion}
               onChange={setTimePerQuestion}
             />
+
+            <Box display="flex" justifyContent="center" pt={1}>
+              <Button
+                icon={<Play size={22} />}
+                onClick={handleStartGame}
+                inverted
+              >
+                Iniciar Partida
+              </Button>
+            </Box>
           </Stack>
         </Menu>
         <Link to="/">
