@@ -1,0 +1,49 @@
+{
+  "format_on_save":"on",
+  "prettier": {
+    "allowed": true
+  },
+  "formatter": "prettier",
+  "languages": {
+    "JavaScript": {
+      "language_servers": ["!biome", "..."],
+      "formatter": "prettier",
+      "code_actions_on_format": {
+        "source.fixAll.biome": false,
+        "source.organizeImports.biome": false
+      }
+    },
+    "TypeScript": {
+      "language_servers": ["!biome", "..."],
+      "formatter": "prettier",
+      "code_actions_on_format": {
+        "source.fixAll.biome": false,
+        "source.organizeImports.biome": false
+      }
+    },
+    "TSX": {
+      "language_servers": ["!biome", "..."],
+      "formatter": "prettier",
+      "code_actions_on_format": {
+        "source.fixAll.biome": false,
+        "source.organizeImports.biome": false
+      }
+    },
+    "JSX": {
+      "language_servers": ["!biome", "..."],
+      "formatter": "prettier",
+      "code_actions_on_format": {
+        "source.fixAll.biome": false,
+        "source.organizeImports.biome": false
+      }
+    },
+    "JSON": {
+      "language_servers": ["!biome", "..."],
+      "formatter": "prettier"
+    },
+    "CSS": {
+      "language_servers": ["!biome", "..."],
+      "formatter": "prettier"
+    }
+  }
+}

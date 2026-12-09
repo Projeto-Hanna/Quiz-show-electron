@@ -76,7 +76,7 @@ export const QuestionHeader = ({
               alignItems="center"
               justifyContent="center"
             >
-              <Users size={28} color="#ff0a69" />
+              <Users size={28} color="var(--app-primary)" />
               <Subtitle
                 sx={{
                   fontSize: { xs: '1.2rem', sm: '1.5rem', md: '2.125rem' },
@@ -95,7 +95,7 @@ export const QuestionHeader = ({
                 height: 8,
                 borderRadius: 4,
                 bgcolor: 'rgba(0,0,0,0.08)',
-                '& .MuiLinearProgress-bar': { bgcolor: '#51bddf' },
+                '& .MuiLinearProgress-bar': { bgcolor: 'secondary.main' },
               }}
             />
           </Stack>
@@ -136,7 +136,7 @@ export const QuestionHeader = ({
               borderRadius: 4,
               bgcolor: 'rgba(0,0,0,0.08)',
               '& .MuiLinearProgress-bar': {
-                bgcolor: remainingTime <= 5 ? '#d32f2f' : '#ff0a69',
+                bgcolor: remainingTime <= 5 ? 'error.main' : 'primary.main',
               },
             }}
           />

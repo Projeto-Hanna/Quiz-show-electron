@@ -10,7 +10,7 @@ import {
   Tab,
   Stack,
 } from '@mui/material';
-import { pink } from '@mui/material/colors';
+
 import { Link } from 'react-router-dom';
 
 import {
@@ -21,6 +21,7 @@ import {
   Text,
   TimePerQuestionSelector,
 } from '../components';
+import { ThemeCustomizer } from '../components/ThemeCustomizer';
 import { useSettings } from '../context/useSettings';
 
 export const Settings = () => {
@@ -81,9 +82,9 @@ export const Settings = () => {
                 sx={{
                   '& .MuiTab-root': { fontWeight: 'bold' },
                   '& .MuiTab-root.Mui-selected': {
-                    color: '#b80047 !important',
+                    color: 'primary.main !important',
                   },
-                  '& .MuiTabs-indicator': { backgroundColor: '#b80047' },
+                  '& .MuiTabs-indicator': { backgroundColor: 'primary.main' },
                 }}
               >
                 <Tab label="Geral" />
@@ -94,10 +95,13 @@ export const Settings = () => {
 
             <Box sx={{ p: { xs: 2, sm: 3 } }}>
               {tabIndex === 0 && (
-                <TimePerQuestionSelector
-                  value={timePerQuestionInSeconds}
-                  onChange={handleTimeChange}
-                />
+                <Stack spacing={3}>
+                  <TimePerQuestionSelector
+                    value={timePerQuestionInSeconds}
+                    onChange={handleTimeChange}
+                  />
+                  <ThemeCustomizer />
+                </Stack>
               )}
 
               {tabIndex === 1 && (
@@ -128,16 +132,7 @@ export const Settings = () => {
                     >
                       <FormControlLabel
                         value="next-question"
-                        control={
-                          <Radio
-                            sx={{
-                              color: pink[500],
-                              '&.Mui-checked': {
-                                color: pink[500],
-                              },
-                            }}
-                          />
-                        }
+                        control={<Radio />}
                         label={
                           <Text variant="h6" color="black" fontWeight="regular">
                             Pular para a próxima pergunta
@@ -146,16 +141,7 @@ export const Settings = () => {
                       />
                       <FormControlLabel
                         value="victory-screen"
-                        control={
-                          <Radio
-                            sx={{
-                              color: pink[500],
-                              '&.Mui-checked': {
-                                color: pink[500],
-                              },
-                            }}
-                          />
-                        }
+                        control={<Radio />}
                         label={
                           <Text variant="h6" color="black" fontWeight="regular">
                             Ir direto para a tela de vitória
@@ -196,16 +182,7 @@ export const Settings = () => {
                       >
                         <FormControlLabel
                           value="wait-timer"
-                          control={
-                            <Radio
-                              sx={{
-                                color: pink[500],
-                                '&.Mui-checked': {
-                                  color: pink[500],
-                                },
-                              }}
-                            />
-                          }
+                          control={<Radio />}
                           label={
                             <Text
                               variant="h6"
@@ -218,16 +195,7 @@ export const Settings = () => {
                         />
                         <FormControlLabel
                           value="next-question"
-                          control={
-                            <Radio
-                              sx={{
-                                color: pink[500],
-                                '&.Mui-checked': {
-                                  color: pink[500],
-                                },
-                              }}
-                            />
-                          }
+                          control={<Radio />}
                           label={
                             <Text
                               variant="h6"

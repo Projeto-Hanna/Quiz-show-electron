@@ -10,17 +10,14 @@
   line-height: 1.5;
   font-weight: 400;
 
-  background-repeat: repeat, no-repeat;
-  background-size: auto, cover;
-  background: rgb(68, 0, 40);
-  background: -webkit-linear-gradient(
+  background-repeat: no-repeat;
+  background-size: cover;
+  background: linear-gradient(
     135deg,
-    #e42c2c,
-    #ff0a69,
-    #51bddf,
-    #afe1f1
+    var(--app-background, #e42c2c),
+    var(--app-secondary, #afe1f1)
   );
-  background: linear-gradient(135deg, #e42c2c, #ff0a69, #51bddf, #afe1f1);
+  color: var(--app-text, #212121);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;

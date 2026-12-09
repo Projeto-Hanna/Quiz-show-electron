@@ -1,5 +1,4 @@
 import { Box, Paper, Slider } from '@mui/material';
-import { pink } from '@mui/material/colors';
 
 import { Subtitle } from '../Subtitle';
 import { Text } from '../Text';
@@ -40,7 +39,7 @@ export const MaxPlayersSelector = ({ value, onChange, disabled }: Props) => {
             Defina a quantidade máxima de jogadores que poderão se conectar a
             esta sala (até 150 participantes).
           </Text>
-          <Text variant="h5" fontWeight="bold" color="#b80047">
+          <Text variant="h5" fontWeight="bold" color="primary.main">
             Limite atual: {value}{' '}
             {value === 1 ? 'participante' : 'participantes'}.
           </Text>
@@ -54,19 +53,9 @@ export const MaxPlayersSelector = ({ value, onChange, disabled }: Props) => {
           max={150}
           step={1}
           sx={{
-            color: pink[500],
-            '& .MuiSlider-rail': {
-              opacity: 0.35,
-            },
-            '& .MuiSlider-track': {
-              backgroundColor: pink[500],
-            },
-            '& .MuiSlider-thumb': {
-              backgroundColor: pink[500],
-            },
-            '& .MuiSlider-valueLabel': {
-              backgroundColor: pink[700],
-            },
+            color: 'primary.main',
+            '& .MuiSlider-rail': { opacity: 0.35 },
+            '& .MuiSlider-valueLabel': { backgroundColor: 'primary.dark' },
           }}
           marks={[
             { value: 1, label: '1' },

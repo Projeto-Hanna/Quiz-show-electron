@@ -54,14 +54,16 @@ export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
                 )}
                 <TableRow
                   sx={{
-                    bgcolor: isMe ? 'rgba(255, 10, 105, 0.12)' : 'transparent',
+                    bgcolor: isMe
+                      ? 'color-mix(in srgb, var(--app-primary) 12%, transparent)'
+                      : 'transparent',
                     fontWeight: isMe ? 'bold' : 'normal',
                   }}
                 >
                   <TableCell>
                     <Avatar
                       sx={{
-                        bgcolor: isMe ? '#ff0a69' : '#e0e0e0',
+                        bgcolor: isMe ? 'primary.main' : '#e0e0e0',
                         color: isMe ? '#fff' : '#444',
                       }}
                     >
@@ -77,7 +79,11 @@ export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
                     </Typography>
                   </TableCell>
                   <TableCell align="right">
-                    <Typography variant="h6" fontWeight="bold" color="#ff0a69">
+                    <Typography
+                      variant="h6"
+                      fontWeight="bold"
+                      color="primary.main"
+                    >
                       {entry.score} pts
                     </Typography>
                   </TableCell>

@@ -5,24 +5,20 @@ import {
   type SxProps,
   type Theme,
 } from '@mui/material';
-import { styled } from '@mui/material/styles';
-import { pink } from '@mui/material/colors';
+import { styled, useTheme } from '@mui/material/styles';
 
 const StyledButton = styled(MUIButton)<ButtonProps>(({ theme }) => ({
   maxWidth: 'none',
   [theme.breakpoints.up('sm')]: {
     maxWidth: '40vw',
   },
-  color: pink[500],
+  color: theme.palette.primary.main,
   backgroundColor: 'white',
   '&:hover': {
     color: 'white',
-    backgroundImage:
-      'linear-gradient(135deg,#e42c2c, #ff0a69, #51bddf, #afe1f1)',
+    backgroundImage: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
   },
-  border: '4px solid transparent',
-  borderImage: 'linear-gradient(135deg,#e42c2c, #ff0a69, #51bddf, #afe1f1)',
-  borderImageSlice: 1,
+  border: `4px solid ${theme.palette.primary.main}`,
   transition: 'all 0.3s ease',
   whiteSpace: 'normal',
   wordBreak: 'break-word',
@@ -69,43 +65,41 @@ export const Button = ({
   isCorrect = false,
   sx: customSx,
 }: Props) => {
+  const theme = useTheme();
   const sizeSx = size === 'small' ? smallButtonSx : largeButtonSx;
   const isInverted = variant === 'inverted' || inverted;
 
   const invertedSx: SxProps<Theme> = isInverted
     ? {
         color: 'white',
-        backgroundImage:
-          'linear-gradient(135deg,#e42c2c, #ff0a69, #51bddf, #afe1f1)',
+        backgroundImage: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
         backgroundColor: 'transparent',
         '&:hover': {
-          color: pink[500],
+          color: theme.palette.primary.main,
           backgroundColor: 'white',
           backgroundImage: 'none',
         },
         '&.Mui-disabled': {
           opacity: 0.6,
           color: 'white',
-          backgroundImage:
-            'linear-gradient(135deg,#e42c2c, #ff0a69, #51bddf, #afe1f1)',
+          backgroundImage: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
         },
       }
     : {};
 
   const stateSx: SxProps<Theme> = {
     ...(selected && {
-      backgroundColor: '#ff0a69',
+      backgroundColor: theme.palette.primary.main,
       color: 'white',
       borderImage: 'none',
-      border: '4px solid #ff0a69',
-      boxShadow: '0 4px 14px rgba(255, 10, 105, 0.45)',
+      border: `4px solid ${theme.palette.primary.main}`,
       '&:hover': {
-        backgroundColor: '#e0005a',
+        backgroundColor: theme.palette.primary.dark,
         color: 'white',
         backgroundImage: 'none',
       },
       '&.Mui-disabled': {
-        backgroundColor: '#ff0a69',
+        backgroundColor: theme.palette.primary.main,
         color: 'white',
         opacity: 0.9,
       },

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { Box, Paper, Slider } from '@mui/material';
-import { pink } from '@mui/material/colors';
 
 import { Subtitle } from '../Subtitle';
 import { Text } from '../Text';
@@ -58,7 +57,7 @@ export const TimePerQuestionSelector = ({
             Defina o tempo limite (em segundos) que cada jogador terá para
             responder uma pergunta.
           </Text>
-          <Text variant="h5" fontWeight="bold" color="#b80047">
+          <Text variant="h5" fontWeight="bold" color="primary.main">
             Tempo atual: {readableQuestionTime}.
           </Text>
         </Box>
@@ -71,19 +70,9 @@ export const TimePerQuestionSelector = ({
           max={300}
           step={10}
           sx={{
-            color: pink[500],
-            '& .MuiSlider-rail': {
-              opacity: 0.35,
-            },
-            '& .MuiSlider-track': {
-              backgroundColor: pink[500],
-            },
-            '& .MuiSlider-thumb': {
-              backgroundColor: pink[500],
-            },
-            '& .MuiSlider-valueLabel': {
-              backgroundColor: pink[700],
-            },
+            color: 'primary.main',
+            '& .MuiSlider-rail': { opacity: 0.35 },
+            '& .MuiSlider-valueLabel': { backgroundColor: 'primary.dark' },
           }}
           marks={[
             { value: 10, label: '10s' },

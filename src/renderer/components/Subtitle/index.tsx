@@ -1,7 +1,7 @@
 import { styled, Typography, type TypographyProps } from '@mui/material';
 
-const StyledTypography = styled(Typography)<TypographyProps>(() => ({
-  color: '#b80047',
+const StyledTypography = styled(Typography)<TypographyProps>(({ theme }) => ({
+  color: theme.palette.primary.main,
   textTransform: 'uppercase',
 }));
 

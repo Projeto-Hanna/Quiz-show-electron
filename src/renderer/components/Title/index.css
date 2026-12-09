@@ -9,7 +9,12 @@
   inset: 0;
   z-index: -1;
 
-  background: linear-gradient(135deg, #e42c2c, #ff0a69, #51bddf, #afe1f1);
+  background: linear-gradient(
+    135deg,
+    var(--app-background, #e42c2c),
+    var(--app-primary, #ff0a69),
+    var(--app-secondary, #51bddf)
+  );
 
   -webkit-mask:
     conic-gradient(from 45deg at left, #000 0 25%, transparent 0) 0 0 / 51% 100%

@@ -24,7 +24,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { pink } from '@mui/material/colors';
+
 import {
   AlertCircle,
   ArrowDown,
@@ -469,7 +469,7 @@ export const QuestionSourceSelector = forwardRef<
               flexWrap="wrap"
               useFlexGap
             >
-              <Text variant="h5" fontWeight="bold" color="#b80047">
+              <Text variant="h5" fontWeight="bold" color="primary.main">
                 Total atual: {editorQuestions.length} de {MAX_QUESTIONS}{' '}
                 {editorQuestions.length === 1 ? 'pergunta' : 'perguntas'}.
               </Text>
@@ -568,26 +568,28 @@ export const QuestionSourceSelector = forwardRef<
                   borderColor: hasVisibleError
                     ? 'error.main'
                     : isExpanded
-                      ? 'rgba(184, 0, 71, 0.45)'
-                      : 'rgba(184, 0, 71, 0.16)',
+                      ? 'color-mix(in srgb, var(--app-primary) 45%, transparent)'
+                      : 'color-mix(in srgb, var(--app-primary) 16%, transparent)',
                   transition: 'border-color 0.2s ease',
                   '&:hover': {
                     borderColor: hasVisibleError
                       ? 'error.main'
-                      : 'rgba(184, 0, 71, 0.45)',
+                      : 'color-mix(in srgb, var(--app-primary) 45%, transparent)',
                   },
                   '&:before': { display: 'none' },
                 }}
               >
                 <AccordionSummary
-                  expandIcon={<ChevronDown size={20} color="#b80047" />}
+                  expandIcon={
+                    <ChevronDown size={20} color="var(--app-primary)" />
+                  }
                   sx={{
                     px: { xs: 1.5, sm: 2 },
                     bgcolor: hasVisibleError
                       ? 'rgba(211, 47, 47, 0.04)'
                       : isExpanded
-                        ? 'rgba(184, 0, 71, 0.04)'
-                        : 'rgba(184, 0, 71, 0.015)',
+                        ? 'color-mix(in srgb, var(--app-primary) 4%, transparent)'
+                        : 'color-mix(in srgb, var(--app-primary) 1.5%, transparent)',
                     '& .MuiAccordionSummary-content': {
                       minWidth: 0,
                       alignItems: 'center',
@@ -610,7 +612,9 @@ export const QuestionSourceSelector = forwardRef<
                       sx={{
                         flexShrink: 0,
                         fontWeight: 'bold',
-                        bgcolor: hasVisibleError ? 'error.main' : pink[500],
+                        bgcolor: hasVisibleError
+                          ? 'error.main'
+                          : 'primary.main',
                         color: 'white',
                       }}
                     />
@@ -640,8 +644,9 @@ export const QuestionSourceSelector = forwardRef<
                       label={`${question.options.length} opções`}
                       sx={{
                         display: { xs: 'none', sm: 'inline-flex' },
-                        borderColor: 'rgba(184, 0, 71, 0.35)',
-                        color: '#b80047',
+                        borderColor:
+                          'color-mix(in srgb, var(--app-primary) 35%, transparent)',
+                        color: 'primary.main',
                       }}
                     />
                     {hasVisibleError && (
@@ -758,8 +763,8 @@ export const QuestionSourceSelector = forwardRef<
                                 sx={{
                                   mt: 0.5,
                                   p: { xs: 0.5, sm: 1 },
-                                  color: pink[500],
-                                  '&.Mui-checked': { color: pink[500] },
+                                  color: 'primary.main',
+                                  '&.Mui-checked': { color: 'primary.main' },
                                 }}
                                 checked={isCorrect}
                                 onChange={() =>
