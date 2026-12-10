@@ -6,7 +6,9 @@ type Props = {
 
 export const Divider = ({ color }: Props) => {
   const borderColor =
-    color === 'light' ? 'rgba(255,255,255,0.5)' : 'rgba(125,125,125, 0.75)';
+    color === 'light'
+      ? 'rgba(255,255,255,0.5)'
+      : 'var(--app-border, rgba(125, 125, 125, 0.75))';
 
   return (
     <MUIDivider

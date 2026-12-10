@@ -7,18 +7,25 @@ import {
 } from '@mui/material';
 import { styled, useTheme } from '@mui/material/styles';
 
+const APP_GRADIENT =
+  'var(--app-gradient, linear-gradient(135deg, #e42c2c, #ff0a69, #51bddf, #afe1f1))';
+
 const StyledButton = styled(MUIButton)<ButtonProps>(({ theme }) => ({
   maxWidth: 'none',
   [theme.breakpoints.up('sm')]: {
     maxWidth: '40vw',
   },
   color: theme.palette.primary.main,
-  backgroundColor: 'white',
+  backgroundColor: 'transparent',
+  backgroundOrigin: 'border-box',
+  backgroundClip: 'padding-box, border-box',
+  backgroundImage: `linear-gradient(${theme.palette.background.paper}, ${theme.palette.background.paper}), ${APP_GRADIENT}`,
   '&:hover': {
     color: 'white',
-    backgroundImage: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+    backgroundClip: 'border-box',
+    backgroundImage: APP_GRADIENT,
   },
-  border: `4px solid ${theme.palette.primary.main}`,
+  border: '4px solid transparent',
   transition: 'all 0.3s ease',
   whiteSpace: 'normal',
   wordBreak: 'break-word',
@@ -72,17 +79,21 @@ export const Button = ({
   const invertedSx: SxProps<Theme> = isInverted
     ? {
         color: 'white',
-        backgroundImage: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+        backgroundClip: 'border-box',
+        backgroundImage: APP_GRADIENT,
         backgroundColor: 'transparent',
         '&:hover': {
           color: theme.palette.primary.main,
-          backgroundColor: 'white',
-          backgroundImage: 'none',
+          backgroundColor: 'transparent',
+          backgroundOrigin: 'border-box',
+          backgroundClip: 'padding-box, border-box',
+          backgroundImage: `linear-gradient(${theme.palette.background.paper}, ${theme.palette.background.paper}), ${APP_GRADIENT}`,
         },
         '&.Mui-disabled': {
           opacity: 0.6,
           color: 'white',
-          backgroundImage: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+          backgroundClip: 'border-box',
+          backgroundImage: APP_GRADIENT,
         },
       }
     : {};
@@ -90,6 +101,8 @@ export const Button = ({
   const stateSx: SxProps<Theme> = {
     ...(selected && {
       backgroundColor: theme.palette.primary.main,
+      backgroundImage: 'none',
+      backgroundClip: 'border-box',
       color: 'white',
       borderImage: 'none',
       border: `4px solid ${theme.palette.primary.main}`,
@@ -100,12 +113,15 @@ export const Button = ({
       },
       '&.Mui-disabled': {
         backgroundColor: theme.palette.primary.main,
+        backgroundImage: 'none',
         color: 'white',
         opacity: 0.9,
       },
     }),
     ...(isCorrect && {
       backgroundColor: '#2e7d32',
+      backgroundImage: 'none',
+      backgroundClip: 'border-box',
       color: 'white',
       borderImage: 'none',
       border: '4px solid #1b5e20',
@@ -117,6 +133,7 @@ export const Button = ({
       },
       '&.Mui-disabled': {
         backgroundColor: '#2e7d32',
+        backgroundImage: 'none',
         color: 'white',
         opacity: 0.95,
       },

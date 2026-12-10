@@ -37,12 +37,16 @@ export const HowToPlay = () => {
                         <Text variant="h5" fontWeight="bold">
                           Iniciar uma partida teste:
                         </Text>
-                        <Text variant="h6" color="black" fontWeight="regular">
+                        <Text
+                          variant="h6"
+                          color="text.primary"
+                          fontWeight="regular"
+                        >
                           Você jogará com perguntas pré-programadas para testar
                           e se acostumar com o sistema.{' '}
                           <Text
                             variant="h6"
-                            color="black"
+                            color="text.primary"
                             sx={{ display: 'inline' }}
                           >
                             Não é necessário configurar a partida para começar.
@@ -60,11 +64,15 @@ export const HowToPlay = () => {
                           Iniciar uma partida personalizada:
                         </Text>
                         <Box display="flex" flexDirection="column" gap="12px">
-                          <Text variant="h6" color="black" fontWeight="regular">
+                          <Text
+                            variant="h6"
+                            color="text.primary"
+                            fontWeight="regular"
+                          >
                             Aqui você precisa{' '}
                             <Text
                               variant="h6"
-                              color="black"
+                              color="text.primary"
                               sx={{ display: 'inline' }}
                             >
                               carregar um arquivo JSON
@@ -72,27 +80,35 @@ export const HowToPlay = () => {
                             com as perguntas no formato esperado pelo programa,{' '}
                             <Text
                               variant="h6"
-                              color="black"
+                              color="text.primary"
                               sx={{ display: 'inline' }}
                             >
                               ou cadastrar suas perguntas via formulário
                             </Text>
                             .
                           </Text>
-                          <Text variant="h6" color="black" fontWeight="regular">
+                          <Text
+                            variant="h6"
+                            color="text.primary"
+                            fontWeight="regular"
+                          >
                             Cadastre pelo menos uma pergunta, com pelo menos
                             duas opções de resposta. Para selecionar a resposta
                             da pergunta,{' '}
                             <Text
                               variant="h6"
-                              color="black"
+                              color="text.primary"
                               sx={{ display: 'inline' }}
                             >
                               ative o bullet point ao lado da opção escolhida
                             </Text>
                             .
                           </Text>
-                          <Text variant="h6" color="black" fontWeight="regular">
+                          <Text
+                            variant="h6"
+                            color="text.primary"
+                            fontWeight="regular"
+                          >
                             Você pode baixar as perguntas cadastradas no
                             formulário como JSON para reutilizá-las
                             posteriormente.
@@ -145,7 +161,11 @@ export const HowToPlay = () => {
                 <ListItem sx={{ display: 'list-item' }}>
                   <ListItemText
                     primary={
-                      <Text variant="h6" color="black" fontWeight="regular">
+                      <Text
+                        variant="h6"
+                        color="text.primary"
+                        fontWeight="regular"
+                      >
                         Você terá alguns segundos para responder a cada
                         pergunta. Esse tempo pode ser definido na página de
                         configurações.
@@ -156,10 +176,14 @@ export const HowToPlay = () => {
                 <ListItem sx={{ display: 'list-item' }}>
                   <ListItemText
                     primary={
-                      <Text variant="h6" color="black" fontWeight="regular">
+                      <Text
+                        variant="h6"
+                        color="text.primary"
+                        fontWeight="regular"
+                      >
                         <Text
                           variant="h6"
-                          color="black"
+                          color="text.primary"
                           fontWeight="bold"
                           sx={{ display: 'inline' }}
                         >
@@ -198,10 +222,14 @@ export const HowToPlay = () => {
                 <ListItem sx={{ display: 'list-item' }}>
                   <ListItemText
                     primary={
-                      <Text variant="h6" color="black" fontWeight="regular">
+                      <Text
+                        variant="h6"
+                        color="text.primary"
+                        fontWeight="regular"
+                      >
                         <Text
                           variant="h6"
-                          color="black"
+                          color="text.primary"
                           fontWeight="bold"
                           sx={{ display: 'inline' }}
                         >
@@ -218,7 +246,11 @@ export const HowToPlay = () => {
                 <ListItem sx={{ display: 'list-item' }}>
                   <ListItemText
                     primary={
-                      <Text variant="h6" color="black" fontWeight="regular">
+                      <Text
+                        variant="h6"
+                        color="text.primary"
+                        fontWeight="regular"
+                      >
                         Na tela de encerramento, você verá sua pontuação, as
                         respostas para cada pergunta, e a sua escolha nelas.
                       </Text>
@@ -256,10 +288,14 @@ export const HowToPlay = () => {
                 <ListItem sx={{ display: 'list-item' }}>
                   <ListItemText
                     primary={
-                      <Text variant="h6" color="black" fontWeight="regular">
+                      <Text
+                        variant="h6"
+                        color="text.primary"
+                        fontWeight="regular"
+                      >
                         <Text
                           variant="h6"
-                          color="black"
+                          color="text.primary"
                           fontWeight="bold"
                           sx={{ display: 'inline' }}
                         >
@@ -275,10 +311,14 @@ export const HowToPlay = () => {
                 <ListItem sx={{ display: 'list-item' }}>
                   <ListItemText
                     primary={
-                      <Text variant="h6" color="black" fontWeight="regular">
+                      <Text
+                        variant="h6"
+                        color="text.primary"
+                        fontWeight="regular"
+                      >
                         <Text
                           variant="h6"
-                          color="black"
+                          color="text.primary"
                           fontWeight="bold"
                           sx={{ display: 'inline' }}
                         >
@@ -293,10 +333,14 @@ export const HowToPlay = () => {
                 <ListItem sx={{ display: 'list-item' }}>
                   <ListItemText
                     primary={
-                      <Text variant="h6" color="black" fontWeight="regular">
+                      <Text
+                        variant="h6"
+                        color="text.primary"
+                        fontWeight="regular"
+                      >
                         <Text
                           variant="h6"
-                          color="black"
+                          color="text.primary"
                           fontWeight="bold"
                           sx={{ display: 'inline' }}
                         >

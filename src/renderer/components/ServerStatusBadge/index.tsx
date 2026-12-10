@@ -6,6 +6,7 @@ import {
   Typography,
   IconButton,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { RotateCw } from 'lucide-react';
 import {
   getServerStatus,
@@ -14,6 +15,9 @@ import {
   type ServerStatus,
 } from '../../services/socket';
 
+const APP_GRADIENT =
+  'var(--app-gradient, linear-gradient(135deg, #e42c2c, #ff0a69, #51bddf, #afe1f1))';
+
 export interface ServerStatusBadgeProps {
   autoWake?: boolean;
 }
@@ -21,6 +25,7 @@ export interface ServerStatusBadgeProps {
 export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
   autoWake = true,
 }) => {
+  const theme = useTheme();
   const [status, setStatus] = useState<ServerStatus>(getServerStatus);
   const [isRetrying, setIsRetrying] = useState(false);
 
@@ -60,9 +65,9 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
         };
       case 'offline':
         return {
-          textColor: '#c2185b',
-          dotColor: '#ff0a69',
-          dotShadow: '0 0 8px rgba(255, 10, 105, 0.6)',
+          textColor: theme.palette.error.main,
+          dotColor: theme.palette.error.main,
+          dotShadow: '0 0 8px rgba(211, 47, 47, 0.6)',
           label: 'Servidor em Espera',
           tooltip:
             'Não foi possível conectar ao servidor. Clique para tentar acordá-lo.',
@@ -70,8 +75,8 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
       case 'idle':
       default:
         return {
-          textColor: '#757575',
-          dotColor: '#9e9e9e',
+          textColor: theme.palette.text.secondary,
+          dotColor: theme.palette.text.secondary,
           dotShadow: 'none',
           label: 'Verificando Servidor...',
           tooltip: 'Verificando disponibilidade do servidor multiplayer...',
@@ -80,6 +85,7 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
   };
 
   const config = getStatusConfig();
+  const surfaceFill = `linear-gradient(${theme.palette.background.paper}, ${theme.palette.background.paper})`;
 
   return (
     <Tooltip
@@ -102,7 +108,7 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
           <Typography
             variant="body2"
             sx={{
-              color: '#333333',
+              color: theme.palette.text.primary,
               fontSize: '0.82rem',
               lineHeight: 1.35,
               fontWeight: 500,
@@ -117,10 +123,12 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
       slotProps={{
         tooltip: {
           sx: {
-            backgroundColor: 'white',
+            backgroundColor: 'transparent',
+            backgroundOrigin: 'border-box',
+            backgroundClip: 'padding-box, border-box',
+            backgroundImage: `${surfaceFill}, ${APP_GRADIENT}`,
             border: '2px solid transparent',
-            borderImage:
-              'linear-gradient(135deg, #e42c2c, #ff0a69, #51bddf, #afe1f1) 1',
+            borderRadius: 'var(--app-radius, 12px)',
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)',
             maxWidth: 320,
             p: 1.2,
@@ -128,7 +136,7 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
         },
         arrow: {
           sx: {
-            color: 'white',
+            color: theme.palette.background.paper,
           },
         },
       }}
@@ -140,11 +148,12 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
           gap: 1.2,
           px: { xs: 1.8, sm: 2.2 },
           py: 0.8,
-          backgroundColor: 'white',
+          backgroundColor: 'transparent',
+          backgroundOrigin: 'border-box',
+          backgroundClip: 'padding-box, border-box',
+          backgroundImage: `${surfaceFill}, ${APP_GRADIENT}`,
           border: '3px solid transparent',
-          borderImage:
-            'linear-gradient(135deg, #e42c2c, #ff0a69, #51bddf, #afe1f1)',
-          borderImageSlice: 1,
+          borderRadius: 'var(--app-radius, 12px)',
           boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
           userSelect: 'none',
           cursor: status === 'offline' ? 'pointer' : 'default',
@@ -198,7 +207,7 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
               color: config.textColor,
               transition: 'all 0.25s ease',
               '&:hover': {
-                color: '#ff0a69',
+                color: theme.palette.primary.main,
                 transform: 'rotate(180deg)',
               },
             }}

@@ -12,10 +12,9 @@
 
   background-repeat: no-repeat;
   background-size: cover;
-  background: linear-gradient(
-    135deg,
-    var(--app-background, #e42c2c),
-    var(--app-secondary, #afe1f1)
+  background: var(
+    --app-gradient,
+    linear-gradient(135deg, #e42c2c, #ff0a69, #51bddf, #afe1f1)
   );
   color: var(--app-text, #212121);
 

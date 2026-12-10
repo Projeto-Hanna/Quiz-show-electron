@@ -1,4 +1,4 @@
-import { createTheme, GlobalStyles, ThemeProvider } from '@mui/material';
+import { alpha, createTheme, GlobalStyles, ThemeProvider } from '@mui/material';
 import {
   useCallback,
   useEffect,
@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  buildThemeGradient,
   DEFAULT_THEME,
   SettingsContext,
   type Settings,
@@ -118,10 +119,19 @@ export const SettingsProvider = ({ children }: Props) => {
             default: settings.theme.backgroundColor,
             paper: settings.theme.surfaceColor,
           },
-          text: { primary: settings.theme.textColor },
+          text: {
+            primary: settings.theme.textColor,
+            secondary: alpha(settings.theme.textColor, 0.72),
+            disabled: alpha(settings.theme.textColor, 0.45),
+          },
           divider: settings.theme.borderColor,
         },
       }),
+    [settings.theme],
+  );
+
+  const themeGradient = useMemo(
+    () => buildThemeGradient(settings.theme),
     [settings.theme],
   );
 
@@ -138,13 +148,14 @@ export const SettingsProvider = ({ children }: Props) => {
               '--app-border': settings.theme.borderColor,
               '--app-text': settings.theme.textColor,
               '--app-radius': `${settings.theme.borderRadius}px`,
+              '--app-gradient': themeGradient,
             },
             '.MuiPaper-root, .MuiButton-root, .MuiChip-root, .MuiOutlinedInput-root, .MuiAccordion-root, .MuiAccordionSummary-root, .glass':
               {
                 borderRadius: `${settings.theme.borderRadius}px !important`,
               },
             body: {
-              background: `linear-gradient(135deg, ${settings.theme.backgroundColor}, ${settings.theme.secondaryColor})`,
+              background: themeGradient,
               color: settings.theme.textColor,
             },
             '#root': { minHeight: '100vh' },

@@ -8,6 +8,7 @@ import {
   RadioGroup,
   Tabs,
   Tab,
+  TextField,
   Stack,
 } from '@mui/material';
 
@@ -72,7 +73,11 @@ export const Settings = () => {
 
           <Paper
             elevation={3}
-            sx={{ width: '100%', bgcolor: 'rgba(255, 255, 255, 0.95)' }}
+            sx={{
+              width: '100%',
+              bgcolor:
+                'color-mix(in srgb, var(--app-surface, #ffffff) 96%, transparent)',
+            }}
           >
             <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
               <Tabs
@@ -111,7 +116,7 @@ export const Settings = () => {
                   sx={{
                     paddingX: { xs: 2, sm: 6 },
                     paddingY: 2,
-                    borderColor: 'rgba(0,0,0,0.1)',
+                    borderColor: 'divider',
                   }}
                 >
                   <Subtitle>Comportamento</Subtitle>
@@ -134,7 +139,11 @@ export const Settings = () => {
                         value="next-question"
                         control={<Radio />}
                         label={
-                          <Text variant="h6" color="black" fontWeight="regular">
+                          <Text
+                            variant="h6"
+                            color="text.primary"
+                            fontWeight="regular"
+                          >
                             Pular para a próxima pergunta
                           </Text>
                         }
@@ -143,7 +152,11 @@ export const Settings = () => {
                         value="victory-screen"
                         control={<Radio />}
                         label={
-                          <Text variant="h6" color="black" fontWeight="regular">
+                          <Text
+                            variant="h6"
+                            color="text.primary"
+                            fontWeight="regular"
+                          >
                             Ir direto para a tela de vitória
                           </Text>
                         }
@@ -161,7 +174,7 @@ export const Settings = () => {
                     sx={{
                       paddingX: { xs: 2, sm: 6 },
                       paddingY: 2,
-                      borderColor: 'rgba(0,0,0,0.1)',
+                      borderColor: 'divider',
                     }}
                   >
                     <Subtitle>Todos Responderam</Subtitle>
@@ -186,7 +199,7 @@ export const Settings = () => {
                           label={
                             <Text
                               variant="h6"
-                              color="black"
+                              color="text.primary"
                               fontWeight="regular"
                             >
                               Aguardar o tempo acabar
@@ -199,7 +212,7 @@ export const Settings = () => {
                           label={
                             <Text
                               variant="h6"
-                              color="black"
+                              color="text.primary"
                               fontWeight="regular"
                             >
                               Pular para a próxima pergunta
@@ -216,7 +229,7 @@ export const Settings = () => {
                     sx={{
                       paddingX: { xs: 2, sm: 6 },
                       paddingY: 2,
-                      borderColor: 'rgba(0,0,0,0.1)',
+                      borderColor: 'divider',
                     }}
                   >
                     <Subtitle>Servidor</Subtitle>
@@ -232,8 +245,9 @@ export const Settings = () => {
                           ambiente e não pode ser alterada.
                         </Text>
                       ) : (
-                        <input
-                          type="text"
+                        <TextField
+                          fullWidth
+                          size="small"
                           defaultValue={
                             localStorage.getItem('quiz_server_url') || ''
                           }
@@ -245,16 +259,6 @@ export const Settings = () => {
                             } else {
                               localStorage.removeItem('quiz_server_url');
                             }
-                          }}
-                          style={{
-                            width: '100%',
-                            padding: '10px 14px',
-                            fontSize: '1rem',
-                            borderRadius: '6px',
-                            border: '1px solid #ccc',
-                            boxSizing: 'border-box',
-                            backgroundColor: 'white',
-                            color: 'inherit',
                           }}
                         />
                       )}

@@ -57,7 +57,7 @@
   },
   "build": {
     "appId": "com.projetohanna.quizshow",
-    "productName": "Quiz Show do Projeto Hanna",
+    "productName": "Quiz Show",
     "directories": {
       "output": "dist"
     },

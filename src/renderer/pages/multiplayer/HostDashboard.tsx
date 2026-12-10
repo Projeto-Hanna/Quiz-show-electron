@@ -576,8 +576,6 @@ export const HostDashboard = () => {
               p: { xs: 3, sm: 5 },
               width: '100%',
               textAlign: 'center',
-              borderRadius: 3,
-              background: 'white',
             }}
           >
             <Stack spacing={3} alignItems="center">
@@ -588,9 +586,10 @@ export const HostDashboard = () => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 2,
-                  bgcolor: '#ffeef4',
-                  border: '3px dashed #ff0a69',
-                  borderRadius: 3,
+                  bgcolor:
+                    'color-mix(in srgb, var(--app-primary) 10%, var(--app-surface))',
+                  border: '3px dashed var(--app-primary)',
+                  borderRadius: 'var(--app-radius, 12px)',
                   px: 4,
                   py: 1.5,
                   cursor: 'pointer',
@@ -604,13 +603,13 @@ export const HostDashboard = () => {
                   sx={{
                     fontFamily: 'Anton, sans-serif',
                     letterSpacing: '8px',
-                    color: '#ff0a69',
+                    color: 'primary.main',
                     fontSize: 'clamp(42px, 8vw, 72px)',
                   }}
                 >
                   {roomId}
                 </Typography>
-                <Copy size={36} color="#ff0a69" />
+                <Copy size={36} color="var(--app-primary)" />
               </Box>
 
               <Typography variant="body1" color="text.secondary">
@@ -620,7 +619,7 @@ export const HostDashboard = () => {
               </Typography>
 
               <Box display="flex" alignItems="center" gap={1}>
-                <Users size={24} color="#ff0a69" />
+                <Users size={24} color="var(--app-primary)" />
                 <Typography variant="h6" fontWeight="bold">
                   Participantes conectados: {connectedPlayersCount} /{' '}
                   {maxPlayers}
@@ -644,8 +643,11 @@ export const HostDashboard = () => {
                   maxHeight: 280,
                   overflowY: 'auto',
                   p: 2,
-                  bgcolor: '#f8f9fa',
-                  borderRadius: 2,
+                  bgcolor:
+                    'color-mix(in srgb, var(--app-text) 5%, var(--app-surface))',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 'var(--app-radius, 12px)',
                   width: '100%',
                 }}
               >
@@ -662,7 +664,9 @@ export const HostDashboard = () => {
                     <Chip
                       key={p.id}
                       avatar={
-                        <Avatar sx={{ bgcolor: '#ff0a69' }}>{idx + 1}</Avatar>
+                        <Avatar sx={{ bgcolor: 'primary.main', color: '#fff' }}>
+                          {idx + 1}
+                        </Avatar>
                       }
                       label={
                         p.connected === false
@@ -809,9 +813,11 @@ export const HostDashboard = () => {
                 mb={4}
                 p={3}
                 sx={{
-                  bgcolor: '#f8f9fa',
-                  borderRadius: 2,
-                  border: '1px solid #eee',
+                  bgcolor:
+                    'color-mix(in srgb, var(--app-text) 5%, var(--app-surface))',
+                  borderRadius: 'var(--app-radius, 12px)',
+                  border: '1px solid',
+                  borderColor: 'divider',
                 }}
               >
                 <Text
@@ -848,10 +854,13 @@ export const HostDashboard = () => {
                         <Box
                           sx={{
                             p: 1.5,
-                            borderRadius: 1.5,
-                            bgcolor: isCorrect ? '#e8f5e9' : 'white',
+                            borderRadius:
+                              'calc(var(--app-radius, 12px) * 0.75)',
+                            bgcolor: isCorrect
+                              ? 'color-mix(in srgb, #4caf50 14%, var(--app-surface))'
+                              : 'background.paper',
                             border: '1px solid',
-                            borderColor: isCorrect ? '#4caf50' : '#ddd',
+                            borderColor: isCorrect ? '#4caf50' : 'divider',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
@@ -867,7 +876,7 @@ export const HostDashboard = () => {
                                   width: 20,
                                   height: 20,
                                   borderRadius: '50%',
-                                  border: '2px solid #ccc',
+                                  border: '2px solid var(--app-border)',
                                 }}
                               />
                             )}
@@ -1041,7 +1050,8 @@ export const HostDashboard = () => {
                 <Grid size={{ xs: 12, sm: 4 }}>
                   <Card
                     sx={{
-                      bgcolor: '#f5f5f5',
+                      bgcolor:
+                        'color-mix(in srgb, var(--app-text) 6%, var(--app-surface))',
                       p: 2,
                       textAlign: 'center',
                       borderTop: '6px solid #c0c0c0',
@@ -1064,7 +1074,8 @@ export const HostDashboard = () => {
                 <Grid size={{ xs: 12, sm: 4 }}>
                   <Card
                     sx={{
-                      bgcolor: '#fff9c4',
+                      bgcolor:
+                        'color-mix(in srgb, #ffd700 18%, var(--app-surface))',
                       p: 3,
                       textAlign: 'center',
                       borderTop: '8px solid #ffd700',
@@ -1072,7 +1083,7 @@ export const HostDashboard = () => {
                     }}
                   >
                     <Typography variant="h1">👑</Typography>
-                    <Typography variant="h4" fontWeight="bold" color="#b78103">
+                    <Typography variant="h4" fontWeight="bold" color="#d49400">
                       {scoreboard[0].name}
                     </Typography>
                     <Typography variant="h5" fontWeight="bold">
@@ -1092,7 +1103,8 @@ export const HostDashboard = () => {
                 <Grid size={{ xs: 12, sm: 4 }}>
                   <Card
                     sx={{
-                      bgcolor: '#f5f5f5',
+                      bgcolor:
+                        'color-mix(in srgb, var(--app-text) 6%, var(--app-surface))',
                       p: 2,
                       textAlign: 'center',
                       borderTop: '6px solid #cd7f32',
@@ -1129,8 +1141,11 @@ export const HostDashboard = () => {
                       display="flex"
                       justifyContent="space-between"
                       p={1.5}
-                      bgcolor="#fafafa"
-                      borderRadius={1}
+                      sx={{
+                        bgcolor:
+                          'color-mix(in srgb, var(--app-text) 5%, var(--app-surface))',
+                        borderRadius: 'calc(var(--app-radius, 12px) * 0.6)',
+                      }}
                     >
                       <Typography>
                         {p.rank}º. {p.name}

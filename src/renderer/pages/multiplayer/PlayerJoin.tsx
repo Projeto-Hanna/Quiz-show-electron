@@ -135,11 +135,7 @@ export const PlayerJoin = () => {
           }}
         >
           <Stack spacing={2.5} alignItems="center" py={1}>
-            <CircularProgress
-              size={56}
-              thickness={4.5}
-              sx={{ color: '#ff0a69' }}
-            />
+            <CircularProgress size={56} thickness={4.5} color="primary" />
             <Typography
               id="joining-room-dialog-title"
               variant="h5"

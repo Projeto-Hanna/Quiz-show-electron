@@ -132,11 +132,7 @@ export const HostCreate = () => {
           }}
         >
           <Stack spacing={2.5} alignItems="center" py={1}>
-            <CircularProgress
-              size={56}
-              thickness={4.5}
-              sx={{ color: '#ff0a69' }}
-            />
+            <CircularProgress size={56} thickness={4.5} color="primary" />
             <Subtitle id="creating-room-dialog-title" textAlign="center">
               Criando Sala Multiplayer...
             </Subtitle>

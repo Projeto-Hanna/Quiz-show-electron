@@ -545,8 +545,8 @@ export const PlayerRoom = () => {
                 <Title
                   variant="h3"
                   sx={{
-                    color: '#ff0a69',
-                    WebkitTextFillColor: '#ff0a69',
+                    color: 'primary.main',
+                    WebkitTextFillColor: 'var(--app-primary)',
                     textShadow: '2px 2px 0px rgba(0,0,0,0.2)',
                   }}
                 >
@@ -561,7 +561,7 @@ export const PlayerRoom = () => {
               />
 
               <Box display="flex" alignItems="center" gap={1} pt={1}>
-                <Users size={22} color="#ff0a69" />
+                <Users size={22} color="var(--app-primary)" />
                 <Typography variant="h6">
                   Jogadores na sala ({players.length}/{maxPlayers}):
                 </Typography>
@@ -577,8 +577,11 @@ export const PlayerRoom = () => {
                   maxHeight: 280,
                   overflowY: 'auto',
                   p: 2,
-                  bgcolor: '#f9f9f9',
-                  borderRadius: 2,
+                  bgcolor:
+                    'color-mix(in srgb, var(--app-text) 5%, var(--app-surface))',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 'var(--app-radius, 12px)',
                   width: '100%',
                 }}
               >
@@ -588,7 +591,11 @@ export const PlayerRoom = () => {
                     avatar={
                       <Avatar
                         sx={{
-                          bgcolor: p.id === playerId ? '#ff0a69' : '#51bddf',
+                          bgcolor:
+                            p.id === playerId
+                              ? 'primary.main'
+                              : 'secondary.main',
+                          color: '#fff',
                         }}
                       >
                         {p.name[0]}
@@ -615,7 +622,7 @@ export const PlayerRoom = () => {
               </Box>
 
               <Stack direction="row" spacing={1.5} alignItems="center" pt={2}>
-                <CircularProgress size={24} sx={{ color: '#ff0a69' }} />
+                <CircularProgress size={24} color="primary" />
                 <Typography variant="h6" color="text.secondary">
                   Aguardando o Host iniciar a partida...
                 </Typography>
@@ -681,9 +688,9 @@ export const PlayerRoom = () => {
               elevation={3}
               sx={{
                 p: 2,
-                bgcolor: '#e3f2fd',
-                border: '2px solid #2196f3',
-                borderRadius: 2,
+                bgcolor:
+                  'color-mix(in srgb, var(--app-secondary) 14%, var(--app-surface))',
+                border: '2px solid var(--app-secondary)',
                 width: '100%',
               }}
             >
@@ -693,8 +700,12 @@ export const PlayerRoom = () => {
                 alignItems="center"
                 justifyContent="center"
               >
-                <CheckCircle2 color="#2196f3" size={28} />
-                <Typography variant="h6" fontWeight="bold" color="#1565c0">
+                <CheckCircle2 color="var(--app-secondary)" size={28} />
+                <Typography
+                  variant="h6"
+                  fontWeight="bold"
+                  color="secondary.main"
+                >
                   Resposta computada! Aguardando o término do tempo...
                 </Typography>
               </Stack>
@@ -780,7 +791,11 @@ export const PlayerRoom = () => {
               )
             ) : null}
 
-            <Box mt={4} pt={2} borderTop="1px solid #eee">
+            <Box
+              mt={4}
+              pt={2}
+              sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+            >
               <Typography
                 variant="body1"
                 color="text.secondary"
@@ -804,32 +819,34 @@ export const PlayerRoom = () => {
               elevation={4}
               sx={{
                 p: 2.5,
-                bgcolor: '#fff0f6',
-                border: '2px solid #ff0a69',
-                borderRadius: 2,
+                bgcolor:
+                  'color-mix(in srgb, var(--app-primary) 10%, var(--app-surface))',
+                border: '2px solid var(--app-primary)',
                 textAlign: 'center',
               }}
             >
               <Title
                 variant="h4"
                 sx={{
-                  color: '#ff0a69',
-                  WebkitTextFillColor: '#ff0a69',
+                  color: 'primary.main',
+                  WebkitTextFillColor: 'var(--app-primary)',
                   textShadow: '2px 2px 0px rgba(0,0,0,0.1)',
                 }}
               >
                 Sua Posição: {myScoreEntry.rank}º Lugar
               </Title>
-              <Typography variant="h6" fontWeight="bold" color="#ff0a69" mt={1}>
+              <Typography
+                variant="h6"
+                fontWeight="bold"
+                color="primary.main"
+                mt={1}
+              >
                 com {myScoreEntry.score} pontos!
               </Typography>
             </Paper>
           )}
 
-          <Paper
-            elevation={4}
-            sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2, width: '100%' }}
-          >
+          <Paper elevation={4} sx={{ p: { xs: 2, sm: 3 }, width: '100%' }}>
             <ScoreboardTable scoreboard={scoreboard} playerId={playerId} />
 
             <Box mt={3} textAlign="center">
@@ -839,7 +856,7 @@ export const PlayerRoom = () => {
                 justifyContent="center"
                 alignItems="center"
               >
-                <Hourglass color="#ff0a69" size={24} />
+                <Hourglass color="var(--app-primary)" size={24} />
                 <Typography variant="body1" color="text.secondary">
                   Aguardando o Host avançar para a próxima pergunta...
                 </Typography>
@@ -866,8 +883,8 @@ export const PlayerRoom = () => {
                 <Title
                   variant="h3"
                   sx={{
-                    color: '#ff0a69',
-                    WebkitTextFillColor: '#ff0a69',
+                    color: 'primary.main',
+                    WebkitTextFillColor: 'var(--app-primary)',
                     textShadow: '2px 2px 0px rgba(0,0,0,0.2)',
                   }}
                 >
@@ -887,7 +904,16 @@ export const PlayerRoom = () => {
                     sx={{
                       p: 2,
                       textAlign: 'center',
-                      bgcolor: winner.rank === 1 ? '#fff9c4' : '#f5f5f5',
+                      bgcolor:
+                        winner.rank === 1
+                          ? 'color-mix(in srgb, #ffd700 18%, var(--app-surface))'
+                          : 'color-mix(in srgb, var(--app-text) 6%, var(--app-surface))',
+                      borderTop:
+                        winner.rank === 1
+                          ? '6px solid #ffd700'
+                          : winner.rank === 2
+                            ? '6px solid #c0c0c0'
+                            : '6px solid #cd7f32',
                     }}
                   >
                     <Typography variant="h2">

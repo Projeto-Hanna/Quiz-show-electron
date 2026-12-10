@@ -22,6 +22,22 @@ export const DEFAULT_THEME: ThemeSettings = {
   logoDataUrl: null,
 };
 
+export const buildThemeGradient = ({
+  backgroundColor,
+  primaryColor,
+  secondaryColor,
+}: Pick<
+  ThemeSettings,
+  'backgroundColor' | 'primaryColor' | 'secondaryColor'
+>): string => {
+  const secondaryLight =
+    secondaryColor.toLowerCase() === DEFAULT_THEME.secondaryColor
+      ? '#afe1f1'
+      : `color-mix(in srgb, ${secondaryColor} 46%, #ffffff)`;
+
+  return `linear-gradient(135deg, ${backgroundColor}, ${primaryColor}, ${secondaryColor}, ${secondaryLight})`;
+};
+
 export type Settings = {
   timePerQuestionInSeconds: number;
   unansweredQuestionBehavior: 'next-question' | 'victory-screen';

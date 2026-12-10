@@ -63,8 +63,10 @@ export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
                   <TableCell>
                     <Avatar
                       sx={{
-                        bgcolor: isMe ? 'primary.main' : '#e0e0e0',
-                        color: isMe ? '#fff' : '#444',
+                        bgcolor: isMe
+                          ? 'primary.main'
+                          : 'color-mix(in srgb, var(--app-text) 14%, var(--app-surface))',
+                        color: isMe ? '#fff' : 'text.primary',
                       }}
                     >
                       {entry.rank}

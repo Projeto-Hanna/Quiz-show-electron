@@ -13,6 +13,7 @@ import {
 import { Trash2 } from 'lucide-react';
 
 import {
+  buildThemeGradient,
   DEFAULT_THEME,
   type ThemeSettings,
 } from '../../context/internalSettingsContext';
@@ -216,7 +217,7 @@ export const ThemeCustomizer = () => {
     <Paper
       elevation={0}
       variant="outlined"
-      sx={{ p: { xs: 2, sm: 3 }, borderColor: 'rgba(0,0,0,0.1)' }}
+      sx={{ p: { xs: 2, sm: 3 }, borderColor: 'divider' }}
     >
       <Stack spacing={2}>
         <Box>
@@ -325,7 +326,7 @@ export const ThemeCustomizer = () => {
           sx={{
             p: { xs: 1.5, sm: 2 },
             borderRadius: `${theme.borderRadius}px`,
-            background: `linear-gradient(135deg, ${theme.backgroundColor}, ${theme.secondaryColor})`,
+            background: buildThemeGradient(theme),
           }}
         >
           <Typography
@@ -489,7 +490,7 @@ export const ThemeCustomizer = () => {
                       height: 28,
                       flexShrink: 0,
                       borderRadius: '50%',
-                      background: `linear-gradient(135deg, ${savedTheme.theme.primaryColor}, ${savedTheme.theme.secondaryColor})`,
+                      background: buildThemeGradient(savedTheme.theme),
                     }}
                   />
                   <Typography variant="body1" fontWeight="medium" noWrap>
