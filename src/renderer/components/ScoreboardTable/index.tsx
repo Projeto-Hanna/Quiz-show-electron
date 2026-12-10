@@ -1,6 +1,8 @@
 import { Fragment } from 'react';
 import {
   Avatar,
+  Chip,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +18,25 @@ type Props = {
   playerId?: string;
 };
 
+const getRankBadgeStyle = (rank: number, isMe: boolean) => {
+  if (rank === 1) {
+    return { bgcolor: '#f59e0b', color: '#ffffff' };
+  }
+  if (rank === 2) {
+    return { bgcolor: '#94a3b8', color: '#ffffff' };
+  }
+  if (rank === 3) {
+    return { bgcolor: '#b45309', color: '#ffffff' };
+  }
+  if (isMe) {
+    return { bgcolor: 'primary.main', color: '#ffffff' };
+  }
+  return {
+    bgcolor: 'color-mix(in srgb, var(--app-text) 12%, var(--app-surface))',
+    color: 'text.primary',
+  };
+};
+
 export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
   return (
     <TableContainer
@@ -24,7 +45,7 @@ export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
       <Table stickyHeader>
         <TableHead>
           <TableRow>
-            <TableCell width={80}>
+            <TableCell width={86}>
               <strong>Posição</strong>
             </TableCell>
             <TableCell>
@@ -41,6 +62,8 @@ export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
             const previous = index > 0 ? scoreboard[index - 1] : undefined;
             const hasGap =
               previous !== undefined && entry.rank > previous.rank + 1;
+            const rankStyle = getRankBadgeStyle(entry.rank, isMe);
+
             return (
               <Fragment key={entry.id}>
                 {hasGap && (
@@ -57,34 +80,53 @@ export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
                     bgcolor: isMe
                       ? 'color-mix(in srgb, var(--app-primary) 12%, transparent)'
                       : 'transparent',
-                    fontWeight: isMe ? 'bold' : 'normal',
+                    '& td': {
+                      py: 1.5,
+                    },
                   }}
                 >
                   <TableCell>
                     <Avatar
                       sx={{
-                        bgcolor: isMe
-                          ? 'primary.main'
-                          : 'color-mix(in srgb, var(--app-text) 14%, var(--app-surface))',
-                        color: isMe ? '#fff' : 'text.primary',
+                        width: 38,
+                        height: 38,
+                        fontWeight: 800,
+                        fontSize: '0.95rem',
+                        ...rankStyle,
                       }}
                     >
-                      {entry.rank}
+                      {entry.rank}º
                     </Avatar>
                   </TableCell>
                   <TableCell>
-                    <Typography
-                      variant="h6"
-                      fontWeight={isMe ? 'bold' : 'normal'}
-                    >
-                      {entry.name} {isMe && '(Você)'}
-                    </Typography>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontSize: { xs: '1rem', sm: '1.15rem' },
+                          fontWeight: isMe || entry.rank <= 3 ? 700 : 500,
+                        }}
+                      >
+                        {entry.name}
+                      </Typography>
+                      {isMe && (
+                        <Chip
+                          size="small"
+                          label="Você"
+                          color="primary"
+                          sx={{ fontWeight: 700, height: 22 }}
+                        />
+                      )}
+                    </Stack>
                   </TableCell>
                   <TableCell align="right">
                     <Typography
                       variant="h6"
-                      fontWeight="bold"
-                      color="primary.main"
+                      sx={{
+                        fontSize: { xs: '1rem', sm: '1.15rem' },
+                        fontWeight: 800,
+                        color: 'primary.main',
+                      }}
                     >
                       {entry.score} pts
                     </Typography>

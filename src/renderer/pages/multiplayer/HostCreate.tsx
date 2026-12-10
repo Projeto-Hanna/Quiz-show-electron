@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
+  ButtonBase,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -10,13 +11,14 @@ import {
   DialogTitle,
   Snackbar,
   Stack,
+  Typography,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { ArrowLeft, Play } from 'lucide-react';
 
 import {
   Button,
-  Divider,
-  Menu,
+  PageShell,
   Subtitle,
   Text,
   Title,
@@ -28,10 +30,16 @@ import {
 import type { QuestionSourceSelectorHandle } from '../../components/QuestionSourceSelector';
 import { getSocket } from '../../services/socket';
 import { saveHostToken } from '../../utils/hostSession';
+import {
+  getActionIconBadgeSx,
+  getPrimaryActionSx,
+  ghostActionSx,
+} from '../../utils/glassStyles';
 
 import { useSettings } from '../../context/useSettings';
 
 export const HostCreate = () => {
+  const theme = useTheme();
   const navigate = useNavigate();
   const { settings } = useSettings();
   const [timePerQuestion, setTimePerQuestion] = useState<number>(
@@ -114,139 +122,149 @@ export const HostCreate = () => {
 
   return (
     <>
-      <main>
-        <Dialog
-          open={isCreating}
-          onClose={handleCancelCreate}
-          aria-labelledby="creating-room-dialog-title"
-          maxWidth="xs"
-          fullWidth
-          slotProps={{
-            paper: {
-              sx: {
-                p: { xs: 3, sm: 4 },
-                textAlign: 'center',
-                borderRadius: 3,
-              },
+      <Dialog
+        open={isCreating}
+        onClose={handleCancelCreate}
+        aria-labelledby="creating-room-dialog-title"
+        maxWidth="xs"
+        fullWidth
+        slotProps={{
+          paper: {
+            sx: {
+              p: { xs: 3, sm: 4 },
+              textAlign: 'center',
+              borderRadius: 3,
             },
-          }}
-        >
-          <Stack spacing={2.5} alignItems="center" py={1}>
-            <CircularProgress size={56} thickness={4.5} color="primary" />
-            <Subtitle id="creating-room-dialog-title" textAlign="center">
-              Criando Sala Multiplayer...
-            </Subtitle>
-            <Text variant="h5" color="text.secondary" textAlign="center">
-              Conectando ao servidor e gerando o código de convite da sala. Por
-              favor, aguarde alguns instantes...
-            </Text>
-            <Box pt={1}>
-              <Button size="small" fitContent onClick={handleCancelCreate}>
-                Cancelar
-              </Button>
-            </Box>
-          </Stack>
-        </Dialog>
-
-        <Dialog
-          open={Boolean(errorMessage)}
-          onClose={() => setErrorMessage('')}
-          maxWidth="sm"
-          fullWidth
-        >
-          <DialogTitle>
-            <Text fontWeight="bold" textTransform="uppercase" variant="h5">
-              Aviso
-            </Text>
-          </DialogTitle>
-          <DialogContent dividers>
-            <Text>{errorMessage}</Text>
-          </DialogContent>
-          <DialogActions>
-            <Button size="small" fitContent onClick={() => setErrorMessage('')}>
-              Fechar
+          },
+        }}
+      >
+        <Stack spacing={2.5} alignItems="center" py={1}>
+          <CircularProgress size={56} thickness={4.5} color="primary" />
+          <Subtitle id="creating-room-dialog-title" textAlign="center">
+            Criando Sala Multiplayer...
+          </Subtitle>
+          <Text variant="h5" color="text.secondary" textAlign="center">
+            Conectando ao servidor e gerando o código de convite da sala. Por
+            favor, aguarde alguns instantes...
+          </Text>
+          <Box pt={1}>
+            <Button size="small" fitContent onClick={handleCancelCreate}>
+              Cancelar
             </Button>
-          </DialogActions>
-        </Dialog>
+          </Box>
+        </Stack>
+      </Dialog>
 
-        <Snackbar
-          open={Boolean(successMessage)}
-          autoHideDuration={4000}
-          onClose={() => setSuccessMessage('')}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        >
-          <Alert
-            onClose={() => setSuccessMessage('')}
-            severity="success"
-            variant="filled"
-            sx={{ width: '100%' }}
-          >
-            {successMessage}
-          </Alert>
-        </Snackbar>
-
-        <Menu direction="column" sx={{ width: '100%', maxWidth: '960px' }}>
-          <Stack spacing={3} sx={{ width: '100%' }}>
-            <Title variant="h3">Criar Sala Multiplayer (Host)</Title>
-            <Text variant="h6" color="white" textAlign="center">
-              Você será o apresentador da partida. Até {maxPlayers} jogadores
-              poderão se conectar pelo código de convite!
-            </Text>
-
-            <Box display="flex" justifyContent="center">
-              <ServerStatusBadge />
-            </Box>
-
-            <QuestionSourceSelector
-              ref={selectorRef}
-              onError={setErrorMessage}
-              onSuccess={setSuccessMessage}
-              disabled={isCreating}
-            />
-
-            <Divider color="light" />
-
-            <TimePerQuestionSelector
-              value={timePerQuestion}
-              onChange={setTimePerQuestion}
-              disabled={isCreating}
-            />
-
-            <MaxPlayersSelector
-              value={maxPlayers}
-              onChange={setMaxPlayers}
-              disabled={isCreating}
-            />
-
-            <Box display="flex" justifyContent="center" pt={1}>
-              <Button
-                icon={
-                  isCreating ? (
-                    <CircularProgress size={22} sx={{ color: 'white' }} />
-                  ) : (
-                    <Play size={22} />
-                  )
-                }
-                onClick={handleCreateRoom}
-                disabled={isCreating}
-                inverted
-              >
-                {isCreating ? 'Criando Sala...' : 'Gerar Sala'}
-              </Button>
-            </Box>
-          </Stack>
-        </Menu>
-
-        <Link to="/multiplayer">
-          <Button
-            fitContent
-            disabled={isCreating}
-            icon={<ArrowLeft size={18} />}
-          >
-            Voltar
+      <Dialog
+        open={Boolean(errorMessage)}
+        onClose={() => setErrorMessage('')}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Text fontWeight="bold" textTransform="uppercase" variant="h5">
+            Aviso
+          </Text>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Text>{errorMessage}</Text>
+        </DialogContent>
+        <DialogActions>
+          <Button size="small" fitContent onClick={() => setErrorMessage('')}>
+            Fechar
           </Button>
-        </Link>
-      </main>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={Boolean(successMessage)}
+        autoHideDuration={4000}
+        onClose={() => setSuccessMessage('')}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setSuccessMessage('')}
+          severity="success"
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          {successMessage}
+        </Alert>
+      </Snackbar>
+
+      <PageShell
+        stickyBottomBar
+        maxWidth={960}
+        bottomActions={
+          <>
+            <ButtonBase
+              component={Link}
+              to="/multiplayer"
+              disabled={isCreating}
+              sx={ghostActionSx}
+            >
+              <ArrowLeft size={18} />
+              <span>Voltar</span>
+            </ButtonBase>
+
+            <ButtonBase
+              onClick={handleCreateRoom}
+              disabled={isCreating}
+              sx={getPrimaryActionSx(theme)}
+            >
+              <Box
+                className="action-icon-badge"
+                sx={getActionIconBadgeSx(theme)}
+              >
+                {isCreating ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : (
+                  <Play size={17} />
+                )}
+              </Box>
+              <span>{isCreating ? 'Criando Sala...' : 'Gerar Sala'}</span>
+            </ButtonBase>
+          </>
+        }
+      >
+        <Stack spacing={1.5} alignItems="center" textAlign="center">
+          <Title variant="h2">Criar Sala Multiplayer (Host)</Title>
+          <Typography
+            variant="body1"
+            sx={{
+              color: 'rgba(255, 255, 255, 0.92)',
+              fontWeight: 500,
+              maxWidth: 640,
+              textShadow: '0 1px 2px rgba(15, 23, 42, 0.22)',
+            }}
+          >
+            Você será o apresentador da partida. Até {maxPlayers} jogadores
+            poderão se conectar pelo código de convite!
+          </Typography>
+          <ServerStatusBadge />
+        </Stack>
+
+        <Stack spacing={3} sx={{ width: '100%' }}>
+          <QuestionSourceSelector
+            ref={selectorRef}
+            onError={setErrorMessage}
+            onSuccess={setSuccessMessage}
+            disabled={isCreating}
+          />
+
+          <TimePerQuestionSelector
+            value={timePerQuestion}
+            onChange={setTimePerQuestion}
+            disabled={isCreating}
+          />
+
+          <MaxPlayersSelector
+            value={maxPlayers}
+            onChange={setMaxPlayers}
+            disabled={isCreating}
+          />
+        </Stack>
+      </PageShell>
     </>
   );
 };

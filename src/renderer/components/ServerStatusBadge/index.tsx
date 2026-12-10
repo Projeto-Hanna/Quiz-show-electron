@@ -14,9 +14,7 @@ import {
   wakeUpServer,
   type ServerStatus,
 } from '../../services/socket';
-
-const APP_GRADIENT =
-  'var(--app-gradient, linear-gradient(135deg, #e42c2c, #ff0a69, #51bddf, #afe1f1))';
+import { APP_GRADIENT, SAFE_RADIUS } from '../../utils/glassStyles';
 
 export interface ServerStatusBadgeProps {
   autoWake?: boolean;
@@ -128,7 +126,7 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
             backgroundClip: 'padding-box, border-box',
             backgroundImage: `${surfaceFill}, ${APP_GRADIENT}`,
             border: '2px solid transparent',
-            borderRadius: 'var(--app-radius, 12px)',
+            borderRadius: SAFE_RADIUS,
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)',
             maxWidth: 320,
             p: 1.2,
@@ -153,7 +151,7 @@ export const ServerStatusBadge: React.FC<ServerStatusBadgeProps> = ({
           backgroundClip: 'padding-box, border-box',
           backgroundImage: `${surfaceFill}, ${APP_GRADIENT}`,
           border: '3px solid transparent',
-          borderRadius: 'var(--app-radius, 12px)',
+          borderRadius: SAFE_RADIUS,
           boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
           userSelect: 'none',
           cursor: status === 'offline' ? 'pointer' : 'default',

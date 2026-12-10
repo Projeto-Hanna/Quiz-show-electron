@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
-import { Box, Paper, Slider } from '@mui/material';
+import { Box, Paper, Slider, Stack } from '@mui/material';
+import { Clock } from 'lucide-react';
 
+import { CARD_RADIUS, SECONDARY_BADGE_GRADIENT } from '../../utils/glassStyles';
 import { Subtitle } from '../Subtitle';
 import { Text } from '../Text';
 
@@ -43,14 +45,39 @@ export const TimePerQuestionSelector = ({
     <Paper
       elevation={3}
       sx={{
-        paddingX: { xs: 2, sm: 3, md: 6 },
-        paddingY: { xs: 2, sm: 3 },
+        paddingX: { xs: 2, sm: 3, md: 5 },
+        paddingY: { xs: 2.5, sm: 3.5 },
         width: '100%',
+        borderRadius: CARD_RADIUS,
         boxSizing: 'border-box',
       }}
     >
       <Box display="flex" flexDirection="column" gap={2}>
-        <Subtitle>Tempo por Pergunta</Subtitle>
+        <Stack
+          direction="row"
+          spacing={1.5}
+          alignItems="center"
+          justifyContent="center"
+        >
+          <Box
+            sx={{
+              width: 44,
+              height: 44,
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              backgroundImage: SECONDARY_BADGE_GRADIENT,
+              border: '2px solid rgba(255, 255, 255, 0.5)',
+              color: '#ffffff',
+              boxShadow: '0 6px 14px rgba(15, 23, 42, 0.16)',
+            }}
+          >
+            <Clock size={22} />
+          </Box>
+          <Subtitle>Tempo por Pergunta</Subtitle>
+        </Stack>
 
         <Box display="flex" flexDirection="column" gap="10px">
           <Text variant="h5" color="text.secondary">

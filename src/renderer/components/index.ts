@@ -1,7 +1,6 @@
 export * from './Button';
 export * from './Logo';
 export * from './Footer';
-export * from './Menu';
 export * from './GameInstance';
 export * from './VictoryScreen';
 export * from './Title';
@@ -16,3 +15,4 @@ export * from './QuestionHeader';
 export * from './OptionsGrid';
 export * from './ScoreboardTable';
 export * from './MaxPlayersSelector';
+export * from './PageShell';

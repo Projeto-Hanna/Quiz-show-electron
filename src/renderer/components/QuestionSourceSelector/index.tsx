@@ -32,6 +32,7 @@ import {
   ChevronDown,
   Copy,
   Download,
+  ListChecks,
   Plus,
   RotateCcw,
   Trash2,
@@ -39,6 +40,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from '../Button';
+import { CARD_RADIUS, PRIMARY_BADGE_GRADIENT } from '../../utils/glassStyles';
 import { sanitizeQuestions } from '../../utils/sanitizeQuestions';
 import { Subtitle } from '../Subtitle';
 import { Text } from '../Text';
@@ -157,6 +159,7 @@ export const QuestionSourceSelector = forwardRef<
 
   const [pendingImport, setPendingImport] = useState<Question[] | null>(null);
   const [confirmResetDefault, setConfirmResetDefault] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -290,7 +293,9 @@ export const QuestionSourceSelector = forwardRef<
     setPendingImport(null);
   };
 
-  const downloadFormAsJson = () => {
+  const downloadFormAsJson = async () => {
+    if (isExporting) return;
+
     setShowValidation(true);
     const firstInvalidIndex = validations.findIndex((v) => v.hasError);
     if (firstInvalidIndex !== -1) {
@@ -306,9 +311,42 @@ export const QuestionSourceSelector = forwardRef<
       return;
     }
 
+    setIsExporting(true);
     try {
       const loaded = sanitizeQuestions(toPlainQuestions(editorQuestions));
       const json = JSON.stringify(loaded, null, 2);
+
+      if (window.electron?.saveJsonFile) {
+        const result = await window.electron.saveJsonFile(
+          json,
+          'questions.json',
+        );
+        if (result.canceled) return;
+        onSuccess(
+          `Arquivo ${result.fileName || 'questions.json'} exportado com sucesso!`,
+        );
+        return;
+      }
+
+      if (window.showSaveFilePicker) {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'questions.json',
+          types: [
+            {
+              description: 'Arquivo JSON',
+              accept: { 'application/json': ['.json'] },
+            },
+          ],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(json);
+        await writable.close();
+        onSuccess(
+          `Arquivo ${handle.name || 'questions.json'} exportado com sucesso!`,
+        );
+        return;
+      }
+
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -316,11 +354,16 @@ export const QuestionSourceSelector = forwardRef<
       link.download = 'questions.json';
       link.click();
       URL.revokeObjectURL(url);
-      onSuccess('Arquivo questions.json exportado com sucesso!');
+      onSuccess('Download do arquivo questions.json iniciado!');
     } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
       onError(
         error instanceof Error ? error.message : 'Falha ao exportar JSON.',
       );
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -447,14 +490,39 @@ export const QuestionSourceSelector = forwardRef<
       elevation={3}
       sx={{
         width: '100%',
-        paddingX: { xs: 2, sm: 3, md: 6 },
-        paddingY: { xs: 2, sm: 3 },
+        paddingX: { xs: 2, sm: 3, md: 5 },
+        paddingY: { xs: 2.5, sm: 3.5 },
+        borderRadius: CARD_RADIUS,
         boxSizing: 'border-box',
       }}
     >
       <Stack spacing={2.5}>
         <Box display="flex" flexDirection="column" gap={1.5} textAlign="center">
-          <Subtitle>Perguntas da Partida</Subtitle>
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
+            justifyContent="center"
+          >
+            <Box
+              sx={{
+                width: 44,
+                height: 44,
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: '50%',
+                backgroundImage: PRIMARY_BADGE_GRADIENT,
+                border: '2px solid rgba(255, 255, 255, 0.5)',
+                color: '#ffffff',
+                boxShadow: '0 6px 14px rgba(15, 23, 42, 0.16)',
+              }}
+            >
+              <ListChecks size={22} />
+            </Box>
+            <Subtitle>Perguntas da Partida</Subtitle>
+          </Stack>
 
           <Box display="flex" flexDirection="column" gap="10px">
             <Text variant="h5" color="text.secondary">
@@ -522,9 +590,9 @@ export const QuestionSourceSelector = forwardRef<
           <Button
             size="small"
             fitContent
-            disabled={disabled}
+            disabled={disabled || isExporting}
             icon={<Download size={16} />}
-            onClick={downloadFormAsJson}
+            onClick={() => void downloadFormAsJson()}
           >
             Exportar JSON
           </Button>

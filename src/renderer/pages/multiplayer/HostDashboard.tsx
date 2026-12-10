@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   Avatar,
   Box,
-  Card,
+  Button as MuiButton,
+  ButtonBase,
   Chip,
   Dialog,
   DialogActions,
@@ -20,10 +21,14 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   Copy,
+  Eye,
+  EyeOff,
   Play,
   RotateCcw,
   SkipForward,
@@ -34,6 +39,7 @@ import {
 
 import {
   Button,
+  PageShell,
   Subtitle,
   Text,
   Title,
@@ -42,6 +48,15 @@ import {
   OptionsGrid,
   ScoreboardTable,
 } from '../../components';
+import {
+  CARD_RADIUS,
+  getActionIconBadgeSx,
+  getPrimaryActionSx,
+  ghostActionSx,
+  glassSurfaceSx,
+  PRIMARY_BADGE_GRADIENT,
+  SAFE_RADIUS,
+} from '../../utils/glassStyles';
 import { getSocket } from '../../services/socket';
 import { getSyncCountdown } from '../../utils/syncTimer';
 import { useLobbyRoster, type RosterEvent } from '../../utils/lobbyRoster';
@@ -69,10 +84,14 @@ type HostPhase =
 const SESSION_LOST_REDIRECT_SECONDS = 5;
 
 export const HostDashboard = () => {
+  const theme = useTheme();
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
 
   const [phase, setPhase] = useState<HostPhase>('LOBBY');
+  const [confirmAction, setConfirmAction] = useState<'cancel' | 'end' | null>(
+    null,
+  );
   const [countdownValue, setCountdownValue] = useState<number>(3);
   const {
     players,
@@ -514,8 +533,127 @@ export const HostDashboard = () => {
     );
   };
 
+  const primaryActionSx = getPrimaryActionSx(theme);
+  const actionBadgeSx = getActionIconBadgeSx(theme);
+
+  const renderBottomActions = () => {
+    switch (phase) {
+      case 'LOBBY':
+        return (
+          <>
+            <ButtonBase onClick={handleCancelRoom} sx={ghostActionSx}>
+              <ArrowLeft size={18} />
+              <span>Cancelar Sala</span>
+            </ButtonBase>
+
+            <ButtonBase
+              onClick={handleStartGame}
+              disabled={connectedPlayersCount === 0 || isStartingGame}
+              sx={primaryActionSx}
+            >
+              <Box className="action-icon-badge" sx={actionBadgeSx}>
+                <Play size={17} />
+              </Box>
+              <span>
+                {`Iniciar (${connectedPlayersCount} ${connectedPlayersCount === 1 ? 'Jogador' : 'Jogadores'})`}
+              </span>
+            </ButtonBase>
+          </>
+        );
+      case 'COUNTDOWN':
+        return (
+          <ButtonBase
+            onClick={() => setConfirmAction('cancel')}
+            sx={ghostActionSx}
+          >
+            <ArrowLeft size={18} />
+            <span>Cancelar Sala</span>
+          </ButtonBase>
+        );
+      case 'QUESTION':
+        return (
+          <>
+            <ButtonBase
+              onClick={() => setIsAnswerRevealed((prev) => !prev)}
+              sx={ghostActionSx}
+            >
+              {isAnswerRevealed ? <EyeOff size={18} /> : <Eye size={18} />}
+              <span>
+                {isAnswerRevealed ? 'Ocultar Resposta' : 'Revelar Resposta'}
+              </span>
+            </ButtonBase>
+
+            <ButtonBase onClick={handleEndRoundNow} sx={primaryActionSx}>
+              <Box className="action-icon-badge" sx={actionBadgeSx}>
+                <SkipForward size={17} />
+              </Box>
+              <span>Encerrar Tempo</span>
+            </ButtonBase>
+          </>
+        );
+      case 'ROUND_RESULT':
+        return (
+          <>
+            <ButtonBase onClick={handleShowScoreboard} sx={ghostActionSx}>
+              <Trophy size={18} />
+              <span>Ver Placar Geral</span>
+            </ButtonBase>
+
+            <ButtonBase onClick={handleNextQuestion} sx={primaryActionSx}>
+              <Box className="action-icon-badge" sx={actionBadgeSx}>
+                <SkipForward size={17} />
+              </Box>
+              <span>
+                {roundResult?.hasMoreQuestions
+                  ? 'Próxima Pergunta'
+                  : 'Finalizar Jogo'}
+              </span>
+            </ButtonBase>
+          </>
+        );
+      case 'SCOREBOARD':
+        return (
+          <>
+            <ButtonBase
+              onClick={() => setConfirmAction('end')}
+              sx={ghostActionSx}
+            >
+              <ArrowLeft size={18} />
+              <span>Encerrar Partida</span>
+            </ButtonBase>
+
+            <ButtonBase onClick={handleNextQuestion} sx={primaryActionSx}>
+              <Box className="action-icon-badge" sx={actionBadgeSx}>
+                <SkipForward size={17} />
+              </Box>
+              <span>Próxima Pergunta</span>
+            </ButtonBase>
+          </>
+        );
+      case 'FINISHED':
+        return (
+          <>
+            <ButtonBase onClick={handleLeaveFinishedRoom} sx={ghostActionSx}>
+              <ArrowLeft size={18} />
+              <span>Voltar ao Menu</span>
+            </ButtonBase>
+
+            <ButtonBase onClick={handleRestartGame} sx={primaryActionSx}>
+              <Box className="action-icon-badge" sx={actionBadgeSx}>
+                <RotateCcw size={17} />
+              </Box>
+              <span>Reiniciar Partida</span>
+            </ButtonBase>
+          </>
+        );
+    }
+  };
+
+  const isStickyBottom =
+    phase === 'ROUND_RESULT' || phase === 'SCOREBOARD' || phase === 'FINISHED';
+
   return (
-    <main>
+    <>
       <Dialog
         open={Boolean(sessionLost)}
         onClose={handleLeaveLostSession}
@@ -562,76 +700,166 @@ export const HostDashboard = () => {
         </DialogActions>
       </Dialog>
 
-      {/* --- PHASE 1: LOBBY --- */}
-      {phase === 'LOBBY' && (
-        <Stack
-          spacing={4}
-          sx={{ width: '100%', maxWidth: '1000px', alignItems: 'center' }}
-        >
-          <Title variant="h3">Painel do Host (Apresentador)</Title>
-
-          <Paper
-            elevation={6}
-            sx={{
-              p: { xs: 3, sm: 5 },
-              width: '100%',
-              textAlign: 'center',
+      <Dialog
+        open={Boolean(confirmAction)}
+        onClose={() => setConfirmAction(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 800 }}>
+          {confirmAction === 'cancel' ? 'Cancelar sala?' : 'Encerrar partida?'}
+        </DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body1">
+            {confirmAction === 'cancel'
+              ? 'A sala será fechada e todos os jogadores serão desconectados.'
+              : 'A partida será finalizada agora e exibirá o pódio com a pontuação atual.'}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <MuiButton onClick={() => setConfirmAction(null)} variant="outlined">
+            Continuar
+          </MuiButton>
+          <MuiButton
+            onClick={() => {
+              const action = confirmAction;
+              setConfirmAction(null);
+              if (action === 'cancel') {
+                handleCancelRoom();
+              } else {
+                handleEndGameEarly();
+              }
             }}
+            variant="contained"
+            color="error"
           >
-            <Stack spacing={3} alignItems="center">
-              <Subtitle>Código de Convite da Sala</Subtitle>
-              <Box
-                onClick={handleCopyCode}
-                sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 2,
-                  bgcolor:
-                    'color-mix(in srgb, var(--app-primary) 10%, var(--app-surface))',
-                  border: '3px dashed var(--app-primary)',
-                  borderRadius: 'var(--app-radius, 12px)',
-                  px: 4,
-                  py: 1.5,
-                  cursor: 'pointer',
-                  transition: 'transform 0.2s',
-                  '&:hover': { transform: 'scale(1.04)' },
-                }}
-              >
+            {confirmAction === 'cancel' ? 'Cancelar Sala' : 'Encerrar'}
+          </MuiButton>
+        </DialogActions>
+      </Dialog>
+
+      <PageShell
+        stickyBottomBar={isStickyBottom}
+        bottomActions={renderBottomActions()}
+        maxWidth={1020}
+      >
+        {/* --- PHASE 1: LOBBY --- */}
+        {phase === 'LOBBY' && (
+          <Stack spacing={3} sx={{ width: '100%', alignItems: 'center' }}>
+            <Title variant="h2">Painel do Host</Title>
+
+            <Box
+              sx={{
+                ...glassSurfaceSx,
+                width: '100%',
+                p: { xs: 2.5, sm: 4 },
+                textAlign: 'center',
+              }}
+            >
+              <Stack spacing={2.5} alignItems="center">
                 <Typography
-                  variant="h1"
-                  fontWeight="bold"
+                  variant="overline"
                   sx={{
-                    fontFamily: 'Anton, sans-serif',
-                    letterSpacing: '8px',
-                    color: 'primary.main',
-                    fontSize: 'clamp(42px, 8vw, 72px)',
+                    color: 'rgba(255, 255, 255, 0.88)',
+                    fontWeight: 800,
+                    fontSize: '0.88rem',
+                    letterSpacing: '0.1em',
                   }}
                 >
-                  {roomId}
+                  Código de Convite da Sala
                 </Typography>
-                <Copy size={36} color="var(--app-primary)" />
-              </Box>
 
-              <Typography variant="body1" color="text.secondary">
-                {copiedNotification
-                  ? ' Código copiado!'
-                  : 'Clique no código para copiar e envie para os participantes!'}
-              </Typography>
-
-              <Box display="flex" alignItems="center" gap={1}>
-                <Users size={24} color="var(--app-primary)" />
-                <Typography variant="h6" fontWeight="bold">
-                  Participantes conectados: {connectedPlayersCount} /{' '}
-                  {maxPlayers}
-                </Typography>
-                {disconnectedPlayersCount > 0 && (
-                  <Typography variant="body2" color="text.secondary">
-                    ({disconnectedPlayersCount} reconectando…)
+                <Box
+                  onClick={handleCopyCode}
+                  sx={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 2,
+                    bgcolor: 'rgba(255, 255, 255, 0.94)',
+                    border: '3px dashed rgba(255, 255, 255, 0.85)',
+                    borderRadius: SAFE_RADIUS,
+                    px: { xs: 3, sm: 4.5 },
+                    py: 1.25,
+                    cursor: 'pointer',
+                    boxShadow: '0 10px 26px rgba(15, 23, 42, 0.22)',
+                    transition: 'transform 180ms ease',
+                    '&:hover': { transform: 'scale(1.04)' },
+                  }}
+                >
+                  <Typography
+                    variant="h1"
+                    fontWeight="bold"
+                    sx={{
+                      fontFamily: 'Anton, sans-serif',
+                      letterSpacing: '8px',
+                      color: 'primary.main',
+                      fontSize: 'clamp(40px, 7vw, 68px)',
+                      lineHeight: 1.05,
+                    }}
+                  >
+                    {roomId}
                   </Typography>
-                )}
-              </Box>
+                  {copiedNotification ? (
+                    <Check size={32} color="#2e7d32" />
+                  ) : (
+                    <Copy size={32} color="var(--app-primary)" />
+                  )}
+                </Box>
 
-              {/* Connected Players Badges */}
+                <Typography
+                  variant="body1"
+                  sx={{
+                    color: 'rgba(255, 255, 255, 0.92)',
+                    fontWeight: 500,
+                  }}
+                >
+                  {copiedNotification
+                    ? 'Código copiado para a área de transferência!'
+                    : 'Clique no código para copiar e enviar aos participantes'}
+                </Typography>
+
+                <Stack direction="row" spacing={1.25} alignItems="center">
+                  <Box
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundImage: PRIMARY_BADGE_GRADIENT,
+                      border: '2px solid rgba(255, 255, 255, 0.5)',
+                      color: '#ffffff',
+                    }}
+                  >
+                    <Users size={18} />
+                  </Box>
+                  <Typography
+                    variant="h6"
+                    sx={{ fontWeight: 800, color: '#ffffff' }}
+                  >
+                    Conectados: {connectedPlayersCount} / {maxPlayers}
+                  </Typography>
+                  {disconnectedPlayersCount > 0 && (
+                    <Typography
+                      variant="body2"
+                      sx={{ color: 'rgba(255, 255, 255, 0.8)' }}
+                    >
+                      ({disconnectedPlayersCount} reconectando…)
+                    </Typography>
+                  )}
+                </Stack>
+              </Stack>
+            </Box>
+
+            <Paper
+              elevation={4}
+              sx={{
+                p: { xs: 2, sm: 3 },
+                width: '100%',
+                borderRadius: CARD_RADIUS,
+              }}
+            >
               <Box
                 sx={{
                   display: 'flex',
@@ -639,15 +867,10 @@ export const HostDashboard = () => {
                   gap: 1.5,
                   justifyContent: 'center',
                   alignContent: 'flex-start',
-                  minHeight: 80,
+                  minHeight: 88,
                   maxHeight: 280,
                   overflowY: 'auto',
-                  p: 2,
-                  bgcolor:
-                    'color-mix(in srgb, var(--app-text) 5%, var(--app-surface))',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 'var(--app-radius, 12px)',
+                  p: 1,
                   width: '100%',
                 }}
               >
@@ -678,462 +901,415 @@ export const HostDashboard = () => {
                       onDelete={() => handleKickPlayer(p.id)}
                       title="Expulsar jogador"
                       sx={{
-                        fontSize: '1.1rem',
-                        py: 2.5,
-                        px: 1,
+                        fontSize: '1.05rem',
+                        py: 2.3,
+                        px: 0.75,
                         opacity: p.connected === false ? 0.55 : 1,
                       }}
                     />
                   ))
                 )}
               </Box>
+            </Paper>
+          </Stack>
+        )}
 
-              <Box
-                pt={2}
-                display="flex"
-                flexDirection="column"
-                alignItems="center"
-                gap={2}
-                width="100%"
-              >
-                <Button
-                  icon={<Play size={24} />}
-                  onClick={handleStartGame}
-                  disabled={connectedPlayersCount === 0 || isStartingGame}
-                  inverted
-                >
-                  {`Iniciar Partida com ${connectedPlayersCount} ${connectedPlayersCount === 1 ? 'Jogador' : 'Jogadores'}`}
-                </Button>
+        {/* --- PHASE 2: COUNTDOWN --- */}
+        {phase === 'COUNTDOWN' && (
+          <CountdownScreen countdownValue={countdownValue} />
+        )}
 
-                <Button
-                  icon={<ArrowLeft size={20} />}
-                  onClick={handleCancelRoom}
-                  fitContent
-                  size="small"
-                >
-                  Cancelar Sala
-                </Button>
-              </Box>
-            </Stack>
-          </Paper>
-        </Stack>
-      )}
-
-      {/* --- PHASE 2: COUNTDOWN --- */}
-      {phase === 'COUNTDOWN' && (
-        <CountdownScreen countdownValue={countdownValue} />
-      )}
-
-      {/* --- PHASE 3: QUESTION --- */}
-      {phase === 'QUESTION' && currentQuestion && (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          gap={4}
-          flexDirection="column"
-          sx={{ width: '100%', maxWidth: '1000px' }}
-        >
-          <QuestionHeader
-            currentQuestionIndex={currentQuestion.index}
-            totalQuestions={currentQuestion.total}
-            remainingTime={remainingTime}
-            timeLimit={currentQuestion.timeLimit}
-            answeredCount={answeredCount}
-            playersCount={activePlayersCount || players.length}
-          />
-
-          {/* Question Text */}
-          <Paper
-            elevation={3}
-            sx={{
-              paddingTop: 2,
-              paddingRight: { xs: 2, sm: 6 },
-              paddingLeft: { xs: 2, sm: 6 },
-              paddingBottom: 2,
-              width: '100%',
-              textAlign: 'center',
-            }}
+        {/* --- PHASE 3: QUESTION --- */}
+        {phase === 'QUESTION' && currentQuestion && (
+          <Stack
+            spacing={{ xs: 2.5, sm: 3.5 }}
+            alignItems="center"
+            width="100%"
           >
-            <Subtitle>
-              Pergunta {currentQuestion.index + 1} de {currentQuestion.total}:
-            </Subtitle>
-            <Typography
-              variant="h3"
-              sx={{ fontSize: { xs: '1.75rem', sm: '2.5rem', md: '3rem' } }}
-            >
-              {currentQuestion.question}
-            </Typography>
-          </Paper>
-
-          <OptionsGrid
-            options={currentQuestion.options}
-            correctAnswer={
-              isAnswerRevealed ? currentQuestion.answer : undefined
-            }
-            disabled={true}
-          />
-
-          {/* Control Bar for Host */}
-          <Box display="flex" justifyContent="center" gap={2} pt={1}>
-            <Button
-              fitContent
-              size="small"
-              onClick={() => setIsAnswerRevealed((prev) => !prev)}
-              inverted={isAnswerRevealed}
-            >
-              {isAnswerRevealed ? 'Ocultar Resposta' : 'Revelar Resposta'}
-            </Button>
-            <Button
-              fitContent
-              size="small"
-              onClick={handleEndRoundNow}
-              inverted
-            >
-              Encerrar Tempo
-            </Button>
-          </Box>
-        </Box>
-      )}
-
-      {/* --- PHASE 4: ROUND RESULT --- */}
-      {phase === 'ROUND_RESULT' && roundResult && (
-        <Stack spacing={3} sx={{ width: '100%', maxWidth: '900px' }}>
-          <Title variant="h3">Fim da Rodada!</Title>
-
-          <Paper
-            elevation={4}
-            sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2, width: '100%' }}
-          >
-            <Subtitle>Resumo das Respostas dos Jogadores</Subtitle>
-
-            {currentQuestion && (
-              <Box
-                mt={3}
-                mb={4}
-                p={3}
-                sx={{
-                  bgcolor:
-                    'color-mix(in srgb, var(--app-text) 5%, var(--app-surface))',
-                  borderRadius: 'var(--app-radius, 12px)',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                }}
-              >
-                <Text
-                  variant="h5"
-                  fontWeight="bold"
-                  textAlign="center"
-                  sx={{ mb: 2 }}
-                >
-                  {currentQuestion.question}
-                </Text>
-                <Grid
-                  container
-                  spacing={2}
-                  sx={{ mt: 1 }}
-                  justifyContent="center"
-                >
-                  {currentQuestion.options.map((option, idx) => {
-                    const isCorrect = idx === roundResult.correctAnswerIndex;
-                    const letter = String.fromCharCode(65 + idx);
-
-                    const totalVotes = roundResult.playerResults.filter(
-                      (pr) => pr.answered,
-                    ).length;
-                    const optionVotes = roundResult.playerResults.filter(
-                      (pr) => pr.optionIndex === idx,
-                    ).length;
-                    const percentage =
-                      totalVotes > 0
-                        ? Math.round((optionVotes / totalVotes) * 100)
-                        : 0;
-
-                    return (
-                      <Grid size={{ xs: 12, sm: 6 }} key={idx}>
-                        <Box
-                          sx={{
-                            p: 1.5,
-                            borderRadius:
-                              'calc(var(--app-radius, 12px) * 0.75)',
-                            bgcolor: isCorrect
-                              ? 'color-mix(in srgb, #4caf50 14%, var(--app-surface))'
-                              : 'background.paper',
-                            border: '1px solid',
-                            borderColor: isCorrect ? '#4caf50' : 'divider',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 1.5,
-                          }}
-                        >
-                          <Box display="flex" alignItems="center" gap={1.5}>
-                            {isCorrect ? (
-                              <CheckCircle2 size={20} color="#4caf50" />
-                            ) : (
-                              <Box
-                                sx={{
-                                  width: 20,
-                                  height: 20,
-                                  borderRadius: '50%',
-                                  border: '2px solid var(--app-border)',
-                                }}
-                              />
-                            )}
-                            <Text
-                              variant="h6"
-                              fontWeight={isCorrect ? 'bold' : 'regular'}
-                              color={isCorrect ? '#2e7d32' : 'text.primary'}
-                            >
-                              <strong>{letter}.</strong> {option}
-                            </Text>
-                          </Box>
-
-                          <Text
-                            variant="body1"
-                            fontWeight="bold"
-                            color={isCorrect ? '#2e7d32' : 'text.secondary'}
-                          >
-                            {percentage}% ({optionVotes})
-                          </Text>
-                        </Box>
-                      </Grid>
-                    );
-                  })}
-                </Grid>
-              </Box>
-            )}
+            <QuestionHeader
+              currentQuestionIndex={currentQuestion.index}
+              totalQuestions={currentQuestion.total}
+              remainingTime={remainingTime}
+              timeLimit={currentQuestion.timeLimit}
+              answeredCount={answeredCount}
+              playersCount={activePlayersCount || players.length}
+            />
 
             <Box
-              display="flex"
-              justifyContent="center"
-              gap={2}
-              mt={2}
-              mb={3}
-              flexWrap="wrap"
-            >
-              <Button
-                fitContent
-                icon={<Trophy size={20} />}
-                onClick={handleShowScoreboard}
-              >
-                Ver Placar Geral
-              </Button>
-              <Button
-                fitContent
-                icon={<SkipForward size={20} />}
-                onClick={handleNextQuestion}
-                inverted
-              >
-                {roundResult.hasMoreQuestions
-                  ? 'Próxima Pergunta'
-                  : 'Finalizar Jogo'}
-              </Button>
-            </Box>
-
-            <TableContainer
               sx={{
-                mt: 2,
-                maxHeight: 380,
-                overflowX: 'auto',
-                overflowY: 'auto',
+                ...glassSurfaceSx,
+                width: '100%',
+                px: { xs: 2.5, sm: 4.5 },
+                py: { xs: 2.5, sm: 3.5 },
+                textAlign: 'center',
               }}
             >
-              <Table stickyHeader>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>
-                      <strong>Jogador</strong>
-                    </TableCell>
-                    <TableCell align="center">
-                      <strong>Resultado</strong>
-                    </TableCell>
-                    <TableCell align="right">
-                      <strong>Pontos na Rodada</strong>
-                    </TableCell>
-                    <TableCell align="right">
-                      <strong>Pontuação Total</strong>
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {roundResult.playerResults.map((pr) => (
-                    <TableRow key={pr.id}>
-                      <TableCell>{pr.name}</TableCell>
-                      <TableCell align="center">
-                        {pr.isCorrect ? (
-                          <Chip
-                            icon={<CheckCircle2 size={16} />}
-                            label="Acertou!"
-                            color="success"
-                            size="small"
-                          />
-                        ) : (
-                          <Chip
-                            icon={<XCircle size={16} />}
-                            label={pr.answered ? 'Errou' : 'Não respondeu'}
-                            color="error"
-                            size="small"
-                          />
-                        )}
+              <Stack spacing={1.5} alignItems="center">
+                <Chip
+                  size="small"
+                  label={`Pergunta ${currentQuestion.index + 1} de ${currentQuestion.total}`}
+                  sx={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                    border: '1px solid rgba(255, 255, 255, 0.42)',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase',
+                  }}
+                />
+                <Typography
+                  variant="h3"
+                  sx={{
+                    fontWeight: 800,
+                    fontSize: 'clamp(1.35rem, 2.6vw, 2.25rem)',
+                    lineHeight: 1.25,
+                    color: '#ffffff',
+                    textShadow: '0 2px 6px rgba(15, 23, 42, 0.28)',
+                    wordBreak: 'break-word',
+                  }}
+                >
+                  {currentQuestion.question}
+                </Typography>
+              </Stack>
+            </Box>
+
+            <OptionsGrid
+              options={currentQuestion.options}
+              correctAnswer={
+                isAnswerRevealed ? currentQuestion.answer : undefined
+              }
+              disabled={true}
+            />
+          </Stack>
+        )}
+
+        {/* --- PHASE 4: ROUND RESULT --- */}
+        {phase === 'ROUND_RESULT' && roundResult && (
+          <Stack spacing={3} sx={{ width: '100%' }} alignItems="center">
+            <Title variant="h2">Fim da Rodada!</Title>
+
+            <Paper
+              elevation={4}
+              sx={{
+                p: { xs: 2, sm: 3.5 },
+                borderRadius: CARD_RADIUS,
+                width: '100%',
+              }}
+            >
+              <Subtitle>Resumo das Respostas</Subtitle>
+
+              {currentQuestion && (
+                <Box
+                  mt={2.5}
+                  mb={3}
+                  p={{ xs: 2, sm: 3 }}
+                  sx={{
+                    bgcolor:
+                      'color-mix(in srgb, var(--app-text) 4%, var(--app-surface))',
+                    borderRadius: SAFE_RADIUS,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  <Text
+                    variant="h5"
+                    fontWeight="bold"
+                    textAlign="center"
+                    sx={{ mb: 2 }}
+                  >
+                    {currentQuestion.question}
+                  </Text>
+                  <Grid container spacing={2} justifyContent="center">
+                    {currentQuestion.options.map((option, idx) => {
+                      const isCorrect = idx === roundResult.correctAnswerIndex;
+                      const letter = String.fromCharCode(65 + idx);
+
+                      const totalVotes = roundResult.playerResults.filter(
+                        (pr) => pr.answered,
+                      ).length;
+                      const optionVotes = roundResult.playerResults.filter(
+                        (pr) => pr.optionIndex === idx,
+                      ).length;
+                      const percentage =
+                        totalVotes > 0
+                          ? Math.round((optionVotes / totalVotes) * 100)
+                          : 0;
+
+                      return (
+                        <Grid size={{ xs: 12, sm: 6 }} key={idx}>
+                          <Box
+                            sx={{
+                              p: 1.5,
+                              borderRadius: SAFE_RADIUS,
+                              bgcolor: isCorrect
+                                ? 'color-mix(in srgb, #4caf50 14%, var(--app-surface))'
+                                : 'background.paper',
+                              border: '1px solid',
+                              borderColor: isCorrect ? '#4caf50' : 'divider',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 1.5,
+                            }}
+                          >
+                            <Box display="flex" alignItems="center" gap={1.5}>
+                              {isCorrect ? (
+                                <CheckCircle2 size={20} color="#4caf50" />
+                              ) : (
+                                <Box
+                                  sx={{
+                                    width: 20,
+                                    height: 20,
+                                    borderRadius: '50%',
+                                    border: '2px solid var(--app-border)',
+                                  }}
+                                />
+                              )}
+                              <Text
+                                variant="h6"
+                                fontWeight={isCorrect ? 'bold' : 'regular'}
+                                color={isCorrect ? '#2e7d32' : 'text.primary'}
+                              >
+                                <strong>{letter}.</strong> {option}
+                              </Text>
+                            </Box>
+
+                            <Text
+                              variant="body1"
+                              fontWeight="bold"
+                              color={isCorrect ? '#2e7d32' : 'text.secondary'}
+                            >
+                              {percentage}% ({optionVotes})
+                            </Text>
+                          </Box>
+                        </Grid>
+                      );
+                    })}
+                  </Grid>
+                </Box>
+              )}
+
+              <TableContainer
+                sx={{
+                  maxHeight: 360,
+                  overflowX: 'auto',
+                  overflowY: 'auto',
+                }}
+              >
+                <Table stickyHeader>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>
+                        <strong>Jogador</strong>
                       </TableCell>
-                      <TableCell align="right">+{pr.pointsEarned}</TableCell>
+                      <TableCell align="center">
+                        <strong>Resultado</strong>
+                      </TableCell>
                       <TableCell align="right">
-                        <strong>{pr.totalScore} pts</strong>
+                        <strong>Pontos na Rodada</strong>
+                      </TableCell>
+                      <TableCell align="right">
+                        <strong>Pontuação Total</strong>
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Paper>
-        </Stack>
-      )}
+                  </TableHead>
+                  <TableBody>
+                    {roundResult.playerResults.map((pr) => (
+                      <TableRow key={pr.id}>
+                        <TableCell>{pr.name}</TableCell>
+                        <TableCell align="center">
+                          {pr.isCorrect ? (
+                            <Chip
+                              icon={<CheckCircle2 size={16} />}
+                              label="Acertou!"
+                              color="success"
+                              size="small"
+                            />
+                          ) : (
+                            <Chip
+                              icon={<XCircle size={16} />}
+                              label={pr.answered ? 'Errou' : 'Não respondeu'}
+                              color="error"
+                              size="small"
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell align="right">+{pr.pointsEarned}</TableCell>
+                        <TableCell align="right">
+                          <strong>{pr.totalScore} pts</strong>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Paper>
+          </Stack>
+        )}
 
-      {/* --- PHASE 5: SCOREBOARD --- */}
-      {phase === 'SCOREBOARD' && (
-        <Stack spacing={3} sx={{ width: '100%', maxWidth: '900px' }}>
-          <Title variant="h3">Placar Geral</Title>
+        {/* --- PHASE 5: SCOREBOARD --- */}
+        {phase === 'SCOREBOARD' && (
+          <Stack spacing={3} sx={{ width: '100%' }} alignItems="center">
+            <Title variant="h2">Placar Geral</Title>
 
-          <Paper
-            elevation={4}
-            sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2, width: '100%' }}
-          >
-            <ScoreboardTable scoreboard={scoreboard} />
-
-            <Box
-              display="flex"
-              justifyContent="center"
-              gap={2}
-              mt={4}
-              flexWrap="wrap"
+            <Paper
+              elevation={4}
+              sx={{
+                p: { xs: 2, sm: 3.5 },
+                borderRadius: CARD_RADIUS,
+                width: '100%',
+              }}
             >
-              <Button
-                fitContent
-                icon={<SkipForward size={20} />}
-                onClick={handleNextQuestion}
-                inverted
-              >
-                Próxima Pergunta
-              </Button>
-              <Button fitContent onClick={handleEndGameEarly}>
-                Encerrar Partida
-              </Button>
-            </Box>
-          </Paper>
-        </Stack>
-      )}
+              <ScoreboardTable scoreboard={scoreboard} />
+            </Paper>
+          </Stack>
+        )}
 
-      {/* --- PHASE 6: FINISHED (PODIUM) --- */}
-      {phase === 'FINISHED' && (
-        <Stack
-          spacing={3}
-          sx={{ width: '100%', maxWidth: '900px', alignItems: 'center' }}
-        >
-          <Title variant="h2">Fim de Jogo! 🏆</Title>
-
-          <Paper
-            elevation={6}
-            sx={{ p: 4, width: '100%', textAlign: 'center', borderRadius: 3 }}
-          >
-            <Subtitle>Pódio Final</Subtitle>
+        {/* --- PHASE 6: FINISHED (PODIUM) --- */}
+        {phase === 'FINISHED' && (
+          <Stack spacing={3.5} sx={{ width: '100%', alignItems: 'center' }}>
+            <Title variant="h2">Fim de Jogo! 🏆</Title>
 
             <Grid
               container
               spacing={3}
               justifyContent="center"
               alignItems="flex-end"
-              sx={{ my: 4 }}
+              sx={{ width: '100%' }}
             >
               {/* 2nd Place */}
               {scoreboard[1] && (
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <Card
+                <Grid size={{ xs: 12, sm: 4 }} order={{ xs: 2, sm: 1 }}>
+                  <Box
                     sx={{
-                      bgcolor:
-                        'color-mix(in srgb, var(--app-text) 6%, var(--app-surface))',
-                      p: 2,
+                      ...glassSurfaceSx,
+                      p: 3,
                       textAlign: 'center',
-                      borderTop: '6px solid #c0c0c0',
+                      borderTop: '5px solid #e2e8f0',
                     }}
                   >
                     <Typography variant="h2">🥈</Typography>
-                    <Typography variant="h5" fontWeight="bold">
+                    <Typography
+                      variant="h5"
+                      fontWeight={800}
+                      sx={{ color: '#ffffff', mt: 1 }}
+                    >
                       {scoreboard[1].name}
                     </Typography>
-                    <Typography variant="h6" color="text.secondary">
+                    <Typography
+                      variant="h6"
+                      sx={{ color: 'rgba(255, 255, 255, 0.9)', mb: 1.5 }}
+                    >
                       {scoreboard[1].score} pts
                     </Typography>
-                    <Chip label="2º Lugar" sx={{ mt: 1 }} />
-                  </Card>
+                    <Chip
+                      label="2º Lugar"
+                      sx={{
+                        bgcolor: 'rgba(255, 255, 255, 0.22)',
+                        color: '#ffffff',
+                        fontWeight: 700,
+                      }}
+                    />
+                  </Box>
                 </Grid>
               )}
 
               {/* 1st Place */}
               {scoreboard[0] && (
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <Card
+                <Grid size={{ xs: 12, sm: 4 }} order={{ xs: 1, sm: 2 }}>
+                  <Box
                     sx={{
-                      bgcolor:
-                        'color-mix(in srgb, #ffd700 18%, var(--app-surface))',
-                      p: 3,
+                      ...glassSurfaceSx,
+                      p: { xs: 3, sm: 4 },
                       textAlign: 'center',
-                      borderTop: '8px solid #ffd700',
-                      transform: 'scale(1.05)',
+                      borderTop: '6px solid #ffd700',
+                      boxShadow:
+                        '0 22px 48px rgba(15, 23, 42, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55)',
                     }}
                   >
                     <Typography variant="h1">👑</Typography>
-                    <Typography variant="h4" fontWeight="bold" color="#d49400">
+                    <Typography
+                      variant="h4"
+                      fontWeight={900}
+                      sx={{
+                        color: '#fef08a',
+                        textShadow: '0 2px 6px rgba(15, 23, 42, 0.3)',
+                        mt: 1,
+                      }}
+                    >
                       {scoreboard[0].name}
                     </Typography>
-                    <Typography variant="h5" fontWeight="bold">
+                    <Typography
+                      variant="h5"
+                      fontWeight={800}
+                      sx={{ color: '#ffffff', mb: 1.5 }}
+                    >
                       {scoreboard[0].score} pts
                     </Typography>
                     <Chip
                       label="CAMPEÃO!"
                       color="warning"
-                      sx={{ mt: 1, fontWeight: 'bold' }}
+                      sx={{ fontWeight: 800 }}
                     />
-                  </Card>
+                  </Box>
                 </Grid>
               )}
 
               {/* 3rd Place */}
               {scoreboard[2] && (
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <Card
+                <Grid size={{ xs: 12, sm: 4 }} order={{ xs: 3, sm: 3 }}>
+                  <Box
                     sx={{
-                      bgcolor:
-                        'color-mix(in srgb, var(--app-text) 6%, var(--app-surface))',
-                      p: 2,
+                      ...glassSurfaceSx,
+                      p: 3,
                       textAlign: 'center',
-                      borderTop: '6px solid #cd7f32',
+                      borderTop: '5px solid #d97706',
                     }}
                   >
                     <Typography variant="h2">🥉</Typography>
-                    <Typography variant="h5" fontWeight="bold">
+                    <Typography
+                      variant="h5"
+                      fontWeight={800}
+                      sx={{ color: '#ffffff', mt: 1 }}
+                    >
                       {scoreboard[2].name}
                     </Typography>
-                    <Typography variant="h6" color="text.secondary">
+                    <Typography
+                      variant="h6"
+                      sx={{ color: 'rgba(255, 255, 255, 0.9)', mb: 1.5 }}
+                    >
                       {scoreboard[2].score} pts
                     </Typography>
-                    <Chip label="3º Lugar" sx={{ mt: 1 }} />
-                  </Card>
+                    <Chip
+                      label="3º Lugar"
+                      sx={{
+                        bgcolor: 'rgba(255, 255, 255, 0.22)',
+                        color: '#ffffff',
+                        fontWeight: 700,
+                      }}
+                    />
+                  </Box>
                 </Grid>
               )}
             </Grid>
 
             {/* Other participants */}
             {scoreboard.length > 3 && (
-              <Box mt={3}>
+              <Paper
+                elevation={4}
+                sx={{
+                  p: { xs: 2, sm: 3 },
+                  width: '100%',
+                  maxWidth: 640,
+                  borderRadius: CARD_RADIUS,
+                }}
+              >
                 <Typography variant="h6" fontWeight="bold" mb={2}>
-                  Demais Participantes:
+                  Demais Participantes
                 </Typography>
                 <Stack
                   spacing={1}
-                  maxWidth={500}
-                  mx="auto"
-                  sx={{ maxHeight: 280, overflowY: 'auto', pr: 1 }}
+                  sx={{ maxHeight: 280, overflowY: 'auto', pr: 0.5 }}
                 >
                   {scoreboard.slice(3).map((p) => (
                     <Box
@@ -1144,41 +1320,23 @@ export const HostDashboard = () => {
                       sx={{
                         bgcolor:
                           'color-mix(in srgb, var(--app-text) 5%, var(--app-surface))',
-                        borderRadius: 'calc(var(--app-radius, 12px) * 0.6)',
+                        borderRadius: SAFE_RADIUS,
                       }}
                     >
-                      <Typography>
+                      <Typography fontWeight={600}>
                         {p.rank}º. {p.name}
                       </Typography>
-                      <Typography fontWeight="bold">{p.score} pts</Typography>
+                      <Typography fontWeight="bold" color="primary.main">
+                        {p.score} pts
+                      </Typography>
                     </Box>
                   ))}
                 </Stack>
-              </Box>
+              </Paper>
             )}
-
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              spacing={2}
-              justifyContent="center"
-              alignItems="center"
-              mt={4}
-            >
-              <Button
-                fitContent
-                onClick={handleRestartGame}
-                icon={<RotateCcw size={20} />}
-                inverted
-              >
-                Reiniciar Partida
-              </Button>
-              <Button fitContent onClick={handleLeaveFinishedRoom}>
-                Voltar ao Menu Principal
-              </Button>
-            </Stack>
-          </Paper>
-        </Stack>
-      )}
-    </main>
+          </Stack>
+        )}
+      </PageShell>
+    </>
   );
 };

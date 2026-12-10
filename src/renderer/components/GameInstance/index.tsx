@@ -1,17 +1,41 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play } from 'lucide-react';
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { ArrowLeft, Clock, ListChecks, Play, RotateCcw } from 'lucide-react';
+import {
+  Box,
+  Button as MuiButton,
+  ButtonBase,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Stack,
+  Typography,
+} from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import { useNavigate } from 'react-router-dom';
 
 import type { Question, UserAnswer } from '../../types';
-import { VictoryScreen } from '../VictoryScreen';
 import { useSettings } from '../../context/useSettings';
-import { Subtitle } from '../Subtitle';
+import {
+  getActionIconBadgeSx,
+  getPrimaryActionSx,
+  ghostActionSx,
+  glassSurfaceSx,
+  PRIMARY_BADGE_GRADIENT,
+  SECONDARY_BADGE_GRADIENT,
+} from '../../utils/glassStyles';
+import { CountdownScreen } from '../CountdownScreen';
+import { OptionsGrid } from '../OptionsGrid';
+import { PageShell } from '../PageShell';
+import { QuestionHeader } from '../QuestionHeader';
 import { Title } from '../Title';
-import { CountdownScreen, QuestionHeader, OptionsGrid, Button } from '../';
+import { VictoryScreen } from '../VictoryScreen';
 
 type Props = {
   questions: Question[];
   timePerQuestionInSeconds?: number;
+  backTo?: string;
 };
 
 type GamePhase = 'waiting' | 'countdown' | 'playing';
@@ -19,8 +43,13 @@ type GamePhase = 'waiting' | 'countdown' | 'playing';
 const POINTS_PER_ANSWER = 100;
 const COUNTDOWN_START = 3;
 
-export const GameInstance = (props: Props) => {
-  const { questions, timePerQuestionInSeconds: customTime } = props;
+export const GameInstance = ({
+  questions,
+  timePerQuestionInSeconds: customTime,
+  backTo = '/',
+}: Props) => {
+  const theme = useTheme();
+  const navigate = useNavigate();
   const {
     settings: {
       timePerQuestionInSeconds: settingsTime,
@@ -40,9 +69,11 @@ export const GameInstance = (props: Props) => {
   const [questionTimer, setQuestionTimer] = useState<number>(
     timePerQuestionInSeconds,
   );
+  const [confirmExitOpen, setConfirmExitOpen] = useState<boolean>(false);
   const timeoutHandledForQuestionRef = useRef<number | null>(null);
 
   const currentQuestion = questions[currentIndex];
+  const isFinished = isGameFinished || questions.length === 0;
 
   // Countdown effect
   useEffect(() => {
@@ -136,98 +167,315 @@ export const GameInstance = (props: Props) => {
     timeoutHandledForQuestionRef.current = null;
   };
 
-  if (isGameFinished || questions.length === 0) {
-    return (
-      <VictoryScreen
-        selectedAnswers={selectedAnswers}
-        questions={questions}
-        points={totalScore}
-        onRestart={handleRestart}
-      />
-    );
-  }
+  const handleBackClick = () => {
+    if (!isFinished && (gamePhase === 'playing' || gamePhase === 'countdown')) {
+      setConfirmExitOpen(true);
+      return;
+    }
+    navigate(backTo);
+  };
 
-  // --- Pre-game confirmation screen ---
-  if (gamePhase === 'waiting') {
-    return (
-      <Box
-        display="flex"
-        justifyContent="center"
-        alignItems="center"
-        gap={4}
-        flexDirection="column"
-        sx={{ minHeight: '50vh' }}
-      >
-        <Title variant="h2">Preparar!</Title>
+  const primaryActionSx = getPrimaryActionSx(theme);
+  const actionBadgeSx = getActionIconBadgeSx(theme);
 
-        <Paper
-          elevation={4}
-          sx={{
-            p: 4,
-            textAlign: 'center',
-            minWidth: 'min(450px, 85vw)',
-          }}
-        >
-          <Stack spacing={2} alignItems="center">
-            <Subtitle>Resumo do Quiz</Subtitle>
-            <Typography variant="h5">
-              {questions.length}{' '}
-              {questions.length === 1 ? 'pergunta' : 'perguntas'}
-            </Typography>
-            <Typography variant="h6" color="text.secondary">
-              {timePerQuestionInSeconds}s por pergunta
-            </Typography>
+  const bottomActions = isFinished ? (
+    <>
+      <ButtonBase onClick={handleBackClick} sx={ghostActionSx}>
+        <ArrowLeft size={18} />
+        <span>Voltar</span>
+      </ButtonBase>
 
-            <Button fitContent onClick={handleStartCountdown} icon={<Play />}>
-              Começar!
-            </Button>
-          </Stack>
-        </Paper>
-      </Box>
-    );
-  }
+      <ButtonBase onClick={handleRestart} sx={primaryActionSx}>
+        <Box className="action-icon-badge" sx={actionBadgeSx}>
+          <RotateCcw size={17} />
+        </Box>
+        <span>Recomeçar Quiz</span>
+      </ButtonBase>
+    </>
+  ) : gamePhase === 'waiting' ? (
+    <>
+      <ButtonBase onClick={handleBackClick} sx={ghostActionSx}>
+        <ArrowLeft size={18} />
+        <span>Voltar</span>
+      </ButtonBase>
 
-  // --- Countdown screen ---
-  if (gamePhase === 'countdown') {
-    return <CountdownScreen countdownValue={countdownValue} />;
-  }
+      <ButtonBase onClick={handleStartCountdown} sx={primaryActionSx}>
+        <Box className="action-icon-badge" sx={actionBadgeSx}>
+          <Play size={17} />
+        </Box>
+        <span>Começar!</span>
+      </ButtonBase>
+    </>
+  ) : (
+    <ButtonBase onClick={handleBackClick} sx={ghostActionSx}>
+      <ArrowLeft size={18} />
+      <span>Sair da partida</span>
+    </ButtonBase>
+  );
 
-  // --- Playing phase ---
   return (
-    <Box
-      display="flex"
-      justifyContent="center"
-      alignItems="center"
-      gap={6}
-      flexDirection="column"
-    >
-      <QuestionHeader
-        currentQuestionIndex={currentIndex}
-        totalQuestions={questions.length}
-        remainingTime={questionTimer}
-        timeLimit={timePerQuestionInSeconds}
-        totalScore={totalScore}
-      />
-
-      <Paper
-        elevation={3}
-        sx={{
-          paddingTop: 2,
-          paddingRight: { xs: 2, sm: 6 },
-          paddingLeft: { xs: 2, sm: 6 },
-          paddingBottom: 2,
-        }}
+    <>
+      <PageShell
+        stickyBottomBar={isFinished}
+        bottomActions={bottomActions}
+        maxWidth={980}
       >
-        <Subtitle>
-          Pergunta {currentIndex + 1} de {questions.length}:
-        </Subtitle>
-        <Typography variant="h3">{currentQuestion.question}</Typography>
-      </Paper>
+        {isFinished ? (
+          <VictoryScreen
+            selectedAnswers={selectedAnswers}
+            questions={questions}
+            points={totalScore}
+            onRestart={handleRestart}
+            hideRestartButton
+          />
+        ) : gamePhase === 'waiting' ? (
+          <Stack spacing={3.5} alignItems="center" width="100%">
+            <Title variant="h2">Preparar!</Title>
 
-      <OptionsGrid
-        options={currentQuestion.options}
-        onSelect={proceedToNextQuestion}
-      />
-    </Box>
+            <Box
+              sx={{
+                ...glassSurfaceSx,
+                width: 'min(620px, 100%)',
+                p: { xs: 2.5, sm: 4 },
+              }}
+            >
+              <Stack spacing={3} alignItems="center">
+                <Stack spacing={0.5} alignItems="center" textAlign="center">
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      color: '#ffffff',
+                      fontWeight: 800,
+                      fontSize: { xs: '1.25rem', sm: '1.55rem' },
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      textShadow: '0 2px 4px rgba(15, 23, 42, 0.25)',
+                    }}
+                  >
+                    Resumo do Quiz
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: 'rgba(255, 255, 255, 0.86)',
+                      fontSize: { xs: '0.9rem', sm: '0.98rem' },
+                      fontWeight: 500,
+                    }}
+                  >
+                    Confira os detalhes antes de iniciar
+                  </Typography>
+                </Stack>
+
+                <Box
+                  sx={{
+                    width: '100%',
+                    display: 'grid',
+                    gridTemplateColumns: {
+                      xs: '1fr',
+                      sm: 'repeat(2, minmax(0, 1fr))',
+                    },
+                    gap: { xs: 2, sm: 2.5 },
+                  }}
+                >
+                  <Box
+                    sx={{
+                      p: 2.5,
+                      borderRadius: 'calc(var(--app-radius, 12px) + 2px)',
+                      backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                      border: '1px solid rgba(255, 255, 255, 0.28)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 1.25,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 54,
+                        height: 54,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundImage: SECONDARY_BADGE_GRADIENT,
+                        border: '2px solid rgba(255, 255, 255, 0.55)',
+                        color: '#ffffff',
+                        boxShadow: '0 8px 18px rgba(15, 23, 42, 0.22)',
+                      }}
+                    >
+                      <ListChecks size={26} />
+                    </Box>
+                    <Typography
+                      variant="h4"
+                      sx={{
+                        fontWeight: 900,
+                        color: '#ffffff',
+                        textShadow: '0 1px 3px rgba(15, 23, 42, 0.25)',
+                      }}
+                    >
+                      {questions.length}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: 'rgba(255, 255, 255, 0.9)',
+                        fontWeight: 600,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                      }}
+                    >
+                      {questions.length === 1 ? 'Pergunta' : 'Perguntas'}
+                    </Typography>
+                  </Box>
+
+                  <Box
+                    sx={{
+                      p: 2.5,
+                      borderRadius: 'calc(var(--app-radius, 12px) + 2px)',
+                      backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                      border: '1px solid rgba(255, 255, 255, 0.28)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 1.25,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 54,
+                        height: 54,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundImage: PRIMARY_BADGE_GRADIENT,
+                        border: '2px solid rgba(255, 255, 255, 0.55)',
+                        color: '#ffffff',
+                        boxShadow: '0 8px 18px rgba(15, 23, 42, 0.22)',
+                      }}
+                    >
+                      <Clock size={26} />
+                    </Box>
+                    <Typography
+                      variant="h4"
+                      sx={{
+                        fontWeight: 900,
+                        color: '#ffffff',
+                        textShadow: '0 1px 3px rgba(15, 23, 42, 0.25)',
+                      }}
+                    >
+                      {timePerQuestionInSeconds}s
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: 'rgba(255, 255, 255, 0.9)',
+                        fontWeight: 600,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                      }}
+                    >
+                      Por pergunta
+                    </Typography>
+                  </Box>
+                </Box>
+              </Stack>
+            </Box>
+          </Stack>
+        ) : gamePhase === 'countdown' ? (
+          <CountdownScreen countdownValue={countdownValue} />
+        ) : (
+          <Stack
+            spacing={{ xs: 2.5, sm: 3.5 }}
+            alignItems="center"
+            width="100%"
+          >
+            <QuestionHeader
+              currentQuestionIndex={currentIndex}
+              totalQuestions={questions.length}
+              remainingTime={questionTimer}
+              timeLimit={timePerQuestionInSeconds}
+              totalScore={totalScore}
+            />
+
+            <Box
+              sx={{
+                ...glassSurfaceSx,
+                width: '100%',
+                px: { xs: 2.5, sm: 4.5 },
+                py: { xs: 2.5, sm: 3.5 },
+                textAlign: 'center',
+              }}
+            >
+              <Stack spacing={1.5} alignItems="center">
+                <Chip
+                  size="small"
+                  label={`Pergunta ${currentIndex + 1} de ${questions.length}`}
+                  sx={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                    border: '1px solid rgba(255, 255, 255, 0.42)',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase',
+                  }}
+                />
+
+                <Typography
+                  variant="h3"
+                  sx={{
+                    fontWeight: 800,
+                    fontSize: 'clamp(1.35rem, 2.6vw, 2.25rem)',
+                    lineHeight: 1.25,
+                    color: '#ffffff',
+                    textShadow: '0 2px 6px rgba(15, 23, 42, 0.28)',
+                    wordBreak: 'break-word',
+                  }}
+                >
+                  {currentQuestion.question}
+                </Typography>
+              </Stack>
+            </Box>
+
+            <OptionsGrid
+              options={currentQuestion.options}
+              onSelect={proceedToNextQuestion}
+            />
+          </Stack>
+        )}
+      </PageShell>
+
+      <Dialog
+        open={confirmExitOpen}
+        onClose={() => setConfirmExitOpen(false)}
+        aria-labelledby="exit-game-dialog-title"
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle id="exit-game-dialog-title" sx={{ fontWeight: 800 }}>
+          Sair da partida?
+        </DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body1">
+            Se você voltar agora, o progresso desta partida será perdido.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <MuiButton
+            onClick={() => setConfirmExitOpen(false)}
+            variant="outlined"
+          >
+            Continuar jogando
+          </MuiButton>
+          <MuiButton
+            onClick={() => navigate(backTo)}
+            variant="contained"
+            color="error"
+          >
+            Sair
+          </MuiButton>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 };

@@ -1,11 +1,13 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   nativeImage,
   shell,
 } from 'electron';
+import { writeFile } from 'fs/promises';
 import path, { join } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -53,6 +55,29 @@ ipcMain.on('app:open-external', async (_event, url: string) => {
     await shell.openExternal(url);
   } catch {}
 });
+
+ipcMain.handle(
+  'file:save-json',
+  async (event, content: string, defaultFileName = 'questions.json') => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const dialogOptions = {
+      title: 'Exportar perguntas',
+      defaultPath: defaultFileName,
+      filters: [{ name: 'Arquivos JSON', extensions: ['json'] }],
+    };
+
+    const { canceled, filePath } = win
+      ? await dialog.showSaveDialog(win, dialogOptions)
+      : await dialog.showSaveDialog(dialogOptions);
+
+    if (canceled || !filePath) {
+      return { canceled: true };
+    }
+
+    await writeFile(filePath, content, 'utf-8');
+    return { canceled: false, fileName: path.basename(filePath) };
+  },
+);
 
 Menu.setApplicationMenu(null);
 

@@ -3,20 +3,22 @@ import { Link } from 'react-router-dom';
 import {
   Alert,
   Box,
+  ButtonBase,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Snackbar,
   Stack,
+  Typography,
 } from '@mui/material';
-import { Play } from 'lucide-react';
+import { useTheme } from '@mui/material/styles';
+import { ArrowLeft, Play } from 'lucide-react';
 
 import {
   Button,
-  Divider,
   GameInstance,
-  Menu,
+  PageShell,
   Title,
   Text,
   QuestionSourceSelector,
@@ -25,8 +27,14 @@ import {
 import type { QuestionSourceSelectorHandle } from '../components/QuestionSourceSelector';
 import { useSettings } from '../context/useSettings';
 import type { Question } from '../types';
+import {
+  getActionIconBadgeSx,
+  getPrimaryActionSx,
+  ghostActionSx,
+} from '../utils/glassStyles';
 
 export const PlayGame = () => {
+  const theme = useTheme();
   const { settings } = useSettings();
   const [activeQuestions, setActiveQuestions] = useState<Question[] | null>(
     null,
@@ -47,93 +55,108 @@ export const PlayGame = () => {
 
   if (activeQuestions) {
     return (
-      <>
-        <main>
-          <GameInstance
-            questions={activeQuestions}
-            timePerQuestionInSeconds={timePerQuestion}
-          />
-          <Link to="/">
-            <Button fitContent>Voltar</Button>
-          </Link>
-        </main>
-      </>
+      <GameInstance
+        questions={activeQuestions}
+        timePerQuestionInSeconds={timePerQuestion}
+        backTo="/"
+      />
     );
   }
 
   return (
     <>
-      <main>
-        <Dialog
-          open={Boolean(errorMessage)}
-          onClose={() => setErrorMessage('')}
-          aria-labelledby="playgame-error-dialog-title"
-          maxWidth="sm"
-          fullWidth
-        >
-          <DialogTitle id="playgame-error-dialog-title">
-            <Text fontWeight="bold" textTransform="uppercase" variant="h5">
-              Não é possível continuar
-            </Text>
-          </DialogTitle>
-          <DialogContent dividers>
-            <Text>{errorMessage}</Text>
-          </DialogContent>
-          <DialogActions>
-            <Button size="small" fitContent onClick={() => setErrorMessage('')}>
-              Fechar
-            </Button>
-          </DialogActions>
-        </Dialog>
+      <Dialog
+        open={Boolean(errorMessage)}
+        onClose={() => setErrorMessage('')}
+        aria-labelledby="playgame-error-dialog-title"
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle id="playgame-error-dialog-title">
+          <Text fontWeight="bold" textTransform="uppercase" variant="h5">
+            Não é possível continuar
+          </Text>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Text>{errorMessage}</Text>
+        </DialogContent>
+        <DialogActions>
+          <Button size="small" fitContent onClick={() => setErrorMessage('')}>
+            Fechar
+          </Button>
+        </DialogActions>
+      </Dialog>
 
-        <Snackbar
-          open={Boolean(successMessage)}
-          autoHideDuration={4000}
+      <Snackbar
+        open={Boolean(successMessage)}
+        autoHideDuration={4000}
+        onClose={() => setSuccessMessage('')}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
           onClose={() => setSuccessMessage('')}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          severity="success"
+          variant="filled"
+          sx={{ width: '100%' }}
         >
-          <Alert
-            onClose={() => setSuccessMessage('')}
-            severity="success"
-            variant="filled"
-            sx={{ width: '100%' }}
-          >
-            {successMessage}
-          </Alert>
-        </Snackbar>
+          {successMessage}
+        </Alert>
+      </Snackbar>
 
-        <Menu direction="column" sx={{ width: '100%', maxWidth: '960px' }}>
-          <Stack spacing={3} sx={{ width: '100%' }}>
-            <Title variant="h3">Criar Partida</Title>
+      <PageShell
+        stickyBottomBar
+        maxWidth={960}
+        bottomActions={
+          <>
+            <ButtonBase component={Link} to="/" sx={ghostActionSx}>
+              <ArrowLeft size={18} />
+              <span>Voltar</span>
+            </ButtonBase>
 
-            <QuestionSourceSelector
-              ref={selectorRef}
-              onError={setErrorMessage}
-              onSuccess={setSuccessMessage}
-            />
-
-            <Divider color="light" />
-
-            <TimePerQuestionSelector
-              value={timePerQuestion}
-              onChange={setTimePerQuestion}
-            />
-
-            <Box display="flex" justifyContent="center" pt={1}>
-              <Button
-                icon={<Play size={22} />}
-                onClick={handleStartGame}
-                inverted
+            <ButtonBase
+              onClick={handleStartGame}
+              sx={getPrimaryActionSx(theme)}
+            >
+              <Box
+                className="action-icon-badge"
+                sx={getActionIconBadgeSx(theme)}
               >
-                Iniciar Partida
-              </Button>
-            </Box>
-          </Stack>
-        </Menu>
-        <Link to="/">
-          <Button fitContent>Voltar</Button>
-        </Link>
-      </main>
+                <Play size={17} />
+              </Box>
+              <span>Iniciar Partida</span>
+            </ButtonBase>
+          </>
+        }
+      >
+        <Stack spacing={1} alignItems="center" textAlign="center">
+          <Title variant="h2">Criar Partida</Title>
+          <Typography
+            variant="body1"
+            sx={{
+              color: 'rgba(255, 255, 255, 0.9)',
+              fontWeight: 500,
+              maxWidth: 620,
+              textShadow: '0 1px 2px rgba(15, 23, 42, 0.22)',
+            }}
+          >
+            Monte ou importe suas perguntas, ajuste o tempo por rodada e comece
+            quando estiver pronto.
+          </Typography>
+        </Stack>
+
+        <Stack spacing={3} sx={{ width: '100%' }}>
+          <QuestionSourceSelector
+            ref={selectorRef}
+            onError={setErrorMessage}
+            onSuccess={setSuccessMessage}
+          />
+
+          <TimePerQuestionSelector
+            value={timePerQuestion}
+            onChange={setTimePerQuestion}
+          />
+        </Stack>
+      </PageShell>
     </>
   );
 };
