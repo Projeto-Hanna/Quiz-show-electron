@@ -45,15 +45,9 @@ export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
       <Table stickyHeader>
         <TableHead>
           <TableRow>
-            <TableCell width={86}>
-              <strong>Posição</strong>
-            </TableCell>
-            <TableCell>
-              <strong>Jogador</strong>
-            </TableCell>
-            <TableCell align="right">
-              <strong>Pontuação</strong>
-            </TableCell>
+            <TableCell width={86}>Posição</TableCell>
+            <TableCell>Jogador</TableCell>
+            <TableCell align="right">Pontuação</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -76,10 +70,17 @@ export const ScoreboardTable = ({ scoreboard, playerId }: Props) => {
                   </TableRow>
                 )}
                 <TableRow
+                  hover
                   sx={{
                     bgcolor: isMe
-                      ? 'color-mix(in srgb, var(--app-primary) 12%, transparent)'
+                      ? 'color-mix(in srgb, var(--app-primary) 10%, transparent)'
                       : 'transparent',
+                    '&:hover': isMe
+                      ? {
+                          bgcolor:
+                            'color-mix(in srgb, var(--app-primary) 15%, transparent)',
+                        }
+                      : undefined,
                     '& td': {
                       py: 1.5,
                     },

@@ -126,6 +126,54 @@ export const SettingsProvider = ({ children }: Props) => {
           },
           divider: settings.theme.borderColor,
         },
+        components: {
+          MuiTableContainer: {
+            styleOverrides: {
+              root: {
+                borderRadius: `${settings.theme.borderRadius}px`,
+                border: `1px solid color-mix(in srgb, ${settings.theme.borderColor} 70%, transparent)`,
+                backgroundColor: settings.theme.surfaceColor,
+              },
+            },
+          },
+          MuiTableCell: {
+            styleOverrides: {
+              head: {
+                backgroundColor: `color-mix(in srgb, ${settings.theme.primaryColor} 8%, ${settings.theme.surfaceColor})`,
+                color: alpha(settings.theme.textColor, 0.78),
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                borderBottom: `2px solid color-mix(in srgb, ${settings.theme.primaryColor} 22%, ${settings.theme.borderColor})`,
+                paddingTop: 12,
+                paddingBottom: 12,
+                whiteSpace: 'nowrap',
+              },
+              stickyHeader: {
+                backgroundColor: `color-mix(in srgb, ${settings.theme.primaryColor} 8%, ${settings.theme.surfaceColor})`,
+              },
+              body: {
+                color: settings.theme.textColor,
+                borderBottom: `1px solid color-mix(in srgb, ${settings.theme.borderColor} 45%, transparent)`,
+                fontVariantNumeric: 'tabular-nums',
+              },
+            },
+          },
+          MuiTableRow: {
+            styleOverrides: {
+              root: {
+                transition: 'background-color 140ms ease',
+                '&:last-of-type td': {
+                  borderBottom: 'none',
+                },
+                '&.MuiTableRow-hover:hover': {
+                  backgroundColor: `color-mix(in srgb, ${settings.theme.primaryColor} 5%, transparent)`,
+                },
+              },
+            },
+          },
+        },
       }),
     [settings.theme],
   );

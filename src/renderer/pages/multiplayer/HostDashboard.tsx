@@ -1099,24 +1099,26 @@ export const HostDashboard = () => {
                 <Table stickyHeader>
                   <TableHead>
                     <TableRow>
-                      <TableCell>
-                        <strong>Jogador</strong>
-                      </TableCell>
-                      <TableCell align="center">
-                        <strong>Resultado</strong>
-                      </TableCell>
-                      <TableCell align="right">
-                        <strong>Pontos na Rodada</strong>
-                      </TableCell>
-                      <TableCell align="right">
-                        <strong>Pontuação Total</strong>
-                      </TableCell>
+                      <TableCell>Jogador</TableCell>
+                      <TableCell align="center">Resultado</TableCell>
+                      <TableCell align="right">Pontos na Rodada</TableCell>
+                      <TableCell align="right">Pontuação Total</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {roundResult.playerResults.map((pr) => (
-                      <TableRow key={pr.id}>
-                        <TableCell>{pr.name}</TableCell>
+                      <TableRow key={pr.id} hover sx={{ '& td': { py: 1.5 } }}>
+                        <TableCell>
+                          <Typography
+                            variant="body1"
+                            sx={{
+                              fontSize: { xs: '0.95rem', sm: '1.05rem' },
+                              fontWeight: 600,
+                            }}
+                          >
+                            {pr.name}
+                          </Typography>
+                        </TableCell>
                         <TableCell align="center">
                           {pr.isCorrect ? (
                             <Chip
@@ -1134,9 +1136,31 @@ export const HostDashboard = () => {
                             />
                           )}
                         </TableCell>
-                        <TableCell align="right">+{pr.pointsEarned}</TableCell>
                         <TableCell align="right">
-                          <strong>{pr.totalScore} pts</strong>
+                          <Typography
+                            variant="body1"
+                            sx={{
+                              fontWeight: pr.pointsEarned > 0 ? 700 : 500,
+                              color:
+                                pr.pointsEarned > 0
+                                  ? 'text.primary'
+                                  : 'text.secondary',
+                            }}
+                          >
+                            +{pr.pointsEarned}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Typography
+                            variant="body1"
+                            sx={{
+                              fontSize: { xs: '0.95rem', sm: '1.05rem' },
+                              fontWeight: 800,
+                              color: 'primary.main',
+                            }}
+                          >
+                            {pr.totalScore} pts
+                          </Typography>
                         </TableCell>
                       </TableRow>
                     ))}
