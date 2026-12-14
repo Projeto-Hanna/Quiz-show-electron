@@ -9,6 +9,15 @@ let currentServerStatus: ServerStatus = 'idle';
 const statusListeners = new Set<(status: ServerStatus) => void>();
 let activeWakePromise: Promise<boolean> | null = null;
 
+const isSafeHttpUrl = (candidate: string): boolean => {
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 export const getServerUrl = (overrideUrl?: string): string => {
   if (import.meta.env.VITE_SERVER_URL) {
     return import.meta.env.VITE_SERVER_URL;
@@ -20,7 +29,8 @@ export const getServerUrl = (overrideUrl?: string): string => {
       : 'localhost';
   const defaultUrl = `http://${host}:3001`;
 
-  return overrideUrl || localStorage.getItem('quiz_server_url') || defaultUrl;
+  const candidate = overrideUrl || localStorage.getItem('quiz_server_url');
+  return candidate && isSafeHttpUrl(candidate) ? candidate : defaultUrl;
 };
 
 export const getServerStatus = (): ServerStatus => currentServerStatus;

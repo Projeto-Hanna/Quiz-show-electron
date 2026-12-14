@@ -5,6 +5,7 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  session,
   shell,
 } from 'electron';
 import { writeFile } from 'fs/promises';
@@ -25,11 +26,21 @@ function createWindow() {
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.mjs'),
-      sandbox: false,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
     },
   });
 
   const isDev = !app.isPackaged;
+
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, targetUrl) => {
+    if (isDev && targetUrl.startsWith('http://localhost:5173')) {
+      return;
+    }
+    event.preventDefault();
+  });
 
   win.maximize();
   win.show();
@@ -52,7 +63,9 @@ ipcMain.on('app:open-external', async (_event, url: string) => {
   if (!url) return;
 
   try {
-    await shell.openExternal(url);
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return;
+    await shell.openExternal(parsed.toString());
   } catch {}
 });
 
@@ -81,7 +94,21 @@ ipcMain.handle(
 
 Menu.setApplicationMenu(null);
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  if (app.isPackaged) {
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: http: ws:; object-src 'none'; base-uri 'self'; form-action 'self'",
+          ],
+        },
+      });
+    });
+  }
+  createWindow();
+});
 
 if (process.platform === 'darwin') {
   const iconPath = app.isPackaged
